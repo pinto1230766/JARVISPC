@@ -1,0 +1,28 @@
+# Fichiers sensibles & secrets
+config.json
+config.json.bak
+.webui_secret_key
+.env
+
+# Logs, captures & traces
+traces/
+captures_screen/
+logs/
+*.log
+
+# Environnements, données & binaires lourds
+open-webui-data/
+open-webui-venv/
+voices/
+
+# Documents privés & index RAG
+documents/*.pdf
+documents/.rag_index.json
+
+# Sauvegardes, caches & artefacts générés
+.backups/
+__pycache__/
+*.pyc
+*.html
+start-jarvis-autostart.ps1
+uploads/

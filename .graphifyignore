@@ -1,0 +1,10 @@
+open-webui-venv/
+open-webui-data/
+.backups/
+captures_screen/
+uploads/
+traces/
+__pycache__/
+*.pyc
+.webui_secret_key
+Give-Your-Jarvis-an-Uncensored-Brain-Prompt-Pack1.pdf

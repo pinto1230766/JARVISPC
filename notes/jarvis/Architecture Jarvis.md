@@ -1,0 +1,12 @@
+# Architecture Jarvis
+
+Jarvis fonctionne entièrement en local sur le PC dans le dossier `E:\JARVISPC` (voir [[Configuration PC]]).
+
+## Composants principaux
+- **Interface Open WebUI** (`http://127.0.0.1:8080`, exposée en HTTPS via Tailscale Serve sur `:443` via `start-jarvis-tailscale.bat`, jamais `0.0.0.0` en clair) : interface chat, streaming SSE token-par-token, vocal bidirectionnel ([[Commandes Vocales]]) et téléversement multimodal d'images et de documents.
+- **Backend Jarvis** (`http://127.0.0.1:4700`, `server.py`) : API compatible OpenAI (`/v1/models`, `/v1/chat/completions`, `/v1/audio/speech`, `/v1/audio/transcriptions`), threads protégés par verrous (`_state_lock`, `_config_lock`, `_tasks_lock`, `_traces_lock`, `_notes_lock`), protection HTTP (CSRF `Origin`/`Host`, Bearer auth, plafond `20 Mo`), Mode Gaming bloquant tout rechargement VRAM, journaux rotatifs (`logs/jarvis_server.log`, `logs/audit.jsonl`) et traces rédigées/rotatives (`traces/interactions.jsonl`).
+- **Daemon vocal mains-libres** (`jarvis_voice.py`) : instance unique protégée par Mutex Win32 (`Local\JarvisVoiceDaemonMutex`), détection `Hey Jarvis` (openWakeWord ONNX) + raccourci global `Alt+J`, auto-reconnexion micro avec backoff exponentiel, VAD adaptatif avec télémétrie RMS/bruit, transcription locale `faster-whisper` (`log_transcripts: false` par défaut), lecture audio verrouillée (`Piper FR` hors-ligne / `Edge-TTS`) et annulation sur interruption.
+- **Moteurs LLM locaux** : [[Ollama]] (`http://127.0.0.1:11434`) appelé en mode natif `/api/chat` (`num_ctx`, `think: false`, `keep_alive`), avec découverte et routage multi-fournisseurs ([[LM Studio]], Strata, llama.cpp) et [[Synchronisation Modèles]].
+- **Pilotage PC & Domotique** : [[Système de Plugins]] extensible avec enforcement runtime des permissions `pc_access`, confirmation serveur en 2 étapes (`confirmation_code` TTL 90 s), anti-SSRF web, RAG persistant (`documents/.rag_index.json`, PDF complet multi-pages + `.docx`), CoreAudio Windows absolu, et **Home Assistant** (`ha_control`, `ha_notify`, `light`/`climate`/`cover`/`fan`/`media_player`).
+- **Graphify** (`graphify-out/`) : graphe de connaissances persistant du code et de l'architecture (`graphify update .`).
+- **Second Brain** : contexte personnel permanent dans `notes/_context/PROFIL.md` ([[PROFIL]]), compétences Markdown réutilisables dans `skills/`, et captures mémorisées dans `notes/captures/` indexées en JSON pur (`notes_index.json` via `build.py`).

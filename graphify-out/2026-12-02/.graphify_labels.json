@@ -1,0 +1,9 @@
+{
+  "3": "self_dev.py",
+  "6": "subprocess",
+  "8": "pathlib",
+  "10": "pc_control.py",
+  "11": "sync-llm.ps1",
+  "12": "install-autostart.ps1",
+  "13": "setup-home-assistant.ps1"
+}

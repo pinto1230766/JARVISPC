@@ -1,0 +1,350 @@
+{
+  "nodes": [
+    {
+      "id": 0,
+      "label": "PROFIL",
+      "group": "_context",
+      "path": "E:\\JARVISPC\\notes\\_context\\PROFIL.md",
+      "rel_path": "_context/PROFIL.md",
+      "excerpt": "# Profil & Contexte Permanent (Second Brain)\n\nCe fichier est toujours chargé dans le contexte de Jarvis à chaque conversation.\nModifiez-le librement pour que Jarvis connaisse vos préférences, vos projets et vos habitudes sans jamais devoir les répéter.\n\n## Utilisateur & Langue\n- Utilisateur : Francis — tutoie-le naturellement (« tu », « toi », « ton »), mais n'utilise pas son prénom dans tes réponses (ou très rarement), et ne dis jamais « Monsieur ».\n- Langue préférée : Français.\n- Poste principal : PC Windows avec disque `E:\\` dédié à l'IA locale (`E:\\MODELS_LLM`, `E:\\MODELS_OLLAMA`, `E:\\JARVISPC`).\n\n## Projets en cours\n- Construction et enrichissement de [[Architecture Jarvis]] 100 %..."
+    },
+    {
+      "id": 1,
+      "label": "Index Sources Brutes",
+      "group": "_raw",
+      "path": "E:\\JARVISPC\\notes\\_raw\\Index Sources Brutes.md",
+      "rel_path": "_raw/Index Sources Brutes.md",
+      "excerpt": "# Sources Brutes (_raw)\n\nCe dossier est réservé aux extraits bruts, transcriptions ou documents de référence à conserver intacts dans votre galaxie."
+    },
+    {
+      "id": 2,
+      "label": "Audit Jarvis complet 2026-12-03",
+      "group": "_research",
+      "path": "E:\\JARVISPC\\notes\\_research\\Audit Jarvis complet 2026-12-03.md",
+      "rel_path": "_research/Audit Jarvis complet 2026-12-03.md",
+      "excerpt": "# Audit complet du projet Jarvis — 2026-12-03\n\n> **Statut** : Audit complet réalisé et **remédiation P0 / P1 / P2 appliquée et vérifiée** (voir [[Architecture Jarvis]]).\n\n## Suivi de progression\n- [x] Étape 1 — Backend `server.py` (sécurité, streaming SSE, STT, gaming mode, thread-safety, audit/logs)\n- [x] Étape 2 — Daemon vocal `jarvis_voice.py` (mutex Win32, reconnexion micro, `log_transcripts=false`, VAD stats, Bearer auth)\n- [x] Étape 3 — Plugins `plugins/` (confirmation 2 étapes, anti-SSRF, blocage secrets, RAG persistant, CoreAudio, AST calculatrice, `ha_notify`)\n- [x] Étape 4 — Mémoire & documentation (`README.md`, `AGENTS.md`, `plugins/README.md`, `notes/jarvis/`, `tests/` pytest)\n-..."
+    },
+    {
+      "id": 3,
+      "label": "Index Recherches",
+      "group": "_research",
+      "path": "E:\\JARVISPC\\notes\\_research\\Index Recherches.md",
+      "rel_path": "_research/Index Recherches.md",
+      "excerpt": "# Recherches (_research)\n\nCe dossier accueille vos synthèses de recherches (web, techniques, veille) reliées à [[Architecture Jarvis]].\nVous pouvez demander à Jarvis de faire une recherche web puis d'en sauvegarder le résumé ici.\n\n## Index des synthèses\n- [[Audit Jarvis complet 2026-12-03]] — Audit complet P0/P1/P2 (sécurité backend/HTTP/plugins, domotique HA, RAG persistant, daemon vocal, tests et mise en production)."
+    },
+    {
+      "id": 4,
+      "label": "LM Studio",
+      "group": "ia-locale",
+      "path": "E:\\JARVISPC\\notes\\ia-locale\\LM Studio.md",
+      "rel_path": "ia-locale/LM Studio.md",
+      "excerpt": "# LM Studio\n\nLM Studio stocke les fichiers GGUF dans `E:\\MODELS_LLM`.\nQuand le serveur local de LM Studio est activé (`http://127.0.0.1:1234/v1`), [[Architecture Jarvis]] détecte automatiquement tous les modèles chargés ou disponibles dans LM Studio en plus de ceux d'[[Ollama]].\nPour éviter de doubler l'espace disque sur `E:\\`, tous les modèles sont partagés via [[Synchronisation Modèles]]."
+    },
+    {
+      "id": 5,
+      "label": "Modèles Non Censurés",
+      "group": "ia-locale",
+      "path": "E:\\JARVISPC\\notes\\ia-locale\\Modèles Non Censurés.md",
+      "rel_path": "ia-locale/Modèles Non Censurés.md",
+      "excerpt": "# Modèles Non Censurés\n\nLe PC dispose de plusieurs modèles locaux sans censure dans `E:\\MODELS_LLM` et [[Ollama]], par exemple :\n- Qwen3.8-27B-Uncensored\n- Hermes3.6-35B-A3B-Uncensored\n- Huihui-Qwen3-Coder-30B-abliterated\n- LFM3-1.7B-Uncensored (ultra-rapide pour la voix)\n- gpt-oss-20b-heretic-v2\n\nOn peut basculer dessus à tout moment avec les [[Commandes Vocales]] ou le sélecteur de modèles dans l'interface 3D."
+    },
+    {
+      "id": 6,
+      "label": "Ollama",
+      "group": "ia-locale",
+      "path": "E:\\JARVISPC\\notes\\ia-locale\\Ollama.md",
+      "rel_path": "ia-locale/Ollama.md",
+      "excerpt": "# Ollama\n\nOllama tourne localement sur le port `11434` (`http://127.0.0.1:11434/v1`) avec son stockage configuré sur `E:\\MODELS_OLLAMA`.\nIl expose une API compatible OpenAI directement utilisée par [[Architecture Jarvis]].\nLes modèles téléchargés via [[LM Studio]] y sont également rendus accessibles grâce à la [[Synchronisation Modèles]]."
+    },
+    {
+      "id": 7,
+      "label": "Synchronisation Modèles",
+      "group": "ia-locale",
+      "path": "E:\\JARVISPC\\notes\\ia-locale\\Synchronisation Modèles.md",
+      "rel_path": "ia-locale/Synchronisation Modèles.md",
+      "excerpt": "# Synchronisation Modèles\n\nLe script `E:\\JARVISPC\\sync-llm.ps1` synchronise les modèles entre [[LM Studio]] (`E:\\MODELS_LLM`) et [[Ollama]] (`E:\\MODELS_OLLAMA`) sans utiliser d'espace disque supplémentaire.\nIl utilise des liens durs NTFS (HardLinks) sur le volume `E:\\`.\nOn peut le relancer à tout moment après un nouveau téléchargement, ou demander directement à Jarvis via le [[Système de Plugins]]."
+    },
+    {
+      "id": 8,
+      "label": "Architecture Jarvis",
+      "group": "jarvis",
+      "path": "E:\\JARVISPC\\notes\\jarvis\\Architecture Jarvis.md",
+      "rel_path": "jarvis/Architecture Jarvis.md",
+      "excerpt": "# Architecture Jarvis\n\nJarvis fonctionne entièrement en local sur le PC dans le dossier `E:\\JARVISPC` (voir [[Configuration PC]]).\n\n## Composants principaux\n- **Interface Open WebUI** (`http://127.0.0.1:8080`, exposée en HTTPS via Tailscale Serve sur `:443` via `start-jarvis-tailscale.bat`, jamais `0.0.0.0` en clair) : interface chat, streaming SSE token-par-token, vocal bidirectionnel ([[Commandes Vocales]]) et téléversement multimodal d'images et de documents.\n- **Backend Jarvis** (`http://127.0.0.1:4700`, `server.py`) : API compatible OpenAI (`/v1/models`, `/v1/chat/completions`, `/v1/audio/speech`, `/v1/audio/transcriptions`), threads protégés par verrous (`_state_lock`, `_config_lock`,..."
+    },
+    {
+      "id": 9,
+      "label": "Commandes Vocales",
+      "group": "jarvis",
+      "path": "E:\\JARVISPC\\notes\\jarvis\\Commandes Vocales.md",
+      "rel_path": "jarvis/Commandes Vocales.md",
+      "excerpt": "# Commandes Vocales\n\nJarvis propose une interaction vocale bidirectionnelle dans **Open WebUI** (`http://127.0.0.1:8080`) et en mode **daemon mains-libres Windows** (`jarvis_voice.py` / `start-jarvis-voice.bat`) :\n- **Entrée** : mot d'éveil **`Hey Jarvis`** (openWakeWord ONNX, 16 kHz) ou raccourci global **`Alt+J`** (depuis n'importe quelle application), VAD adaptatif, fenêtre de suivi de **8 s**, transcription locale **`faster-whisper`** FR (`whisper_device`, `whisper_compute_type`, `whisper_initial_prompt`, `log_transcripts: false` par défaut pour la confidentialité).\n- **Sortie** : synthèse vocale hybride **Piper FR** hors-ligne (`fr_FR-tom-medium.onnx`, ~0.15 s) ou **Edge-TTS**..."
+    },
+    {
+      "id": 10,
+      "label": "Système de Plugins",
+      "group": "jarvis",
+      "path": "E:\\JARVISPC\\notes\\jarvis\\Système de Plugins.md",
+      "rel_path": "jarvis/Système de Plugins.md",
+      "excerpt": "# Système de Plugins\n\nJarvis est conçu pour être extensible et sécurisé.\nTout fichier Python `.py` ajouté dans `E:\\JARVISPC\\plugins\\` (hors `_*.py`) qui exporte une liste `TOOLS` est chargé automatiquement au démarrage du serveur et lors de `/reload` (avec purge des modules supprimés et détection des collisions de noms).\n\n## Mécanismes de sécurité & routage\n- **Flags par outil** : `requires_shell`, `requires_write`, `requires_web`, contrôlés à la génération du schéma ET **ré-appliqués à l'exécution** dans `server.py:run_chat_turn()` selon `pc_access` (`enabled`, `allow_shell`, `allow_file_write`, `allow_web`, `allow_uncensored_tools`).\n- **Routage dynamique** : un module peut exporter..."
+    },
+    {
+      "id": 11,
+      "label": "Jarvis Local",
+      "group": "projets",
+      "path": "E:\\JARVISPC\\notes\\projets\\Jarvis Local.md",
+      "rel_path": "projets/Jarvis Local.md",
+      "excerpt": "# Projet : Jarvis Local\n\n- **Statut** : En cours (actif)\n- **Objectif** : Disposer d'un assistant IA personnel 100 % local en français, visuel (galaxie 3D + HUD holographique), connecté à tous les modèles locaux ([[Ollama]] & [[LM Studio]]) et capable de piloter le PC.\n- **Dossier racine** : `E:\\JARVISPC`\n\n## Prochaines étapes\n- Compléter [[PROFIL]] avec vos préférences personnelles (ou lancer `/setup-brain`).\n- Ajouter vos propres projets dans `notes/projets/`.\n- Créer vos premiers skills métiers avec `/skill-manager`."
+    },
+    {
+      "id": 12,
+      "label": "Configuration PC",
+      "group": "systeme",
+      "path": "E:\\JARVISPC\\notes\\systeme\\Configuration PC.md",
+      "rel_path": "systeme/Configuration PC.md",
+      "excerpt": "# Configuration PC\n\nLe poste tourne sous Windows avec la configuration matérielle et logicielle dédiée à [[Architecture Jarvis]] :\n- **Carte graphique (GPU)** : AMD Radeon RX 7900 XTX avec **24 Go de VRAM** (exécution locale 100 % GPU via [[Ollama]]).\n- **Mémoire vive (RAM)** : **32 Go de RAM**.\n- **Stockage dédié** : disque `E:\\` en NTFS hébergeant le projet Jarvis (`E:\\JARVISPC`) ainsi que les dépôts de modèles IA locaux (`E:\\MODELS_LLM` et `E:\\MODELS_OLLAMA`).\n\nGrâce au [[Système de Plugins]], Jarvis surveille en temps réel la télémétrie matérielle (GPU/VRAM AMD, RAM, espace disque), explore et édite les fichiers, lance des applications et exécute des commandes système avec un reçu..."
+    }
+  ],
+  "links": [
+    {
+      "source": 0,
+      "target": 6
+    },
+    {
+      "source": 0,
+      "target": 4
+    },
+    {
+      "source": 0,
+      "target": 8
+    },
+    {
+      "source": 0,
+      "target": 2
+    },
+    {
+      "source": 0,
+      "target": 3
+    },
+    {
+      "source": 0,
+      "target": 5
+    },
+    {
+      "source": 0,
+      "target": 7
+    },
+    {
+      "source": 0,
+      "target": 9
+    },
+    {
+      "source": 0,
+      "target": 10
+    },
+    {
+      "source": 0,
+      "target": 11
+    },
+    {
+      "source": 0,
+      "target": 12
+    },
+    {
+      "source": 2,
+      "target": 8
+    },
+    {
+      "source": 2,
+      "target": 3
+    },
+    {
+      "source": 2,
+      "target": 4
+    },
+    {
+      "source": 2,
+      "target": 6
+    },
+    {
+      "source": 2,
+      "target": 9
+    },
+    {
+      "source": 2,
+      "target": 10
+    },
+    {
+      "source": 2,
+      "target": 12
+    },
+    {
+      "source": 3,
+      "target": 8
+    },
+    {
+      "source": 3,
+      "target": 4
+    },
+    {
+      "source": 3,
+      "target": 6
+    },
+    {
+      "source": 3,
+      "target": 9
+    },
+    {
+      "source": 3,
+      "target": 10
+    },
+    {
+      "source": 3,
+      "target": 12
+    },
+    {
+      "source": 4,
+      "target": 6
+    },
+    {
+      "source": 4,
+      "target": 7
+    },
+    {
+      "source": 4,
+      "target": 8
+    },
+    {
+      "source": 4,
+      "target": 5
+    },
+    {
+      "source": 4,
+      "target": 9
+    },
+    {
+      "source": 4,
+      "target": 10
+    },
+    {
+      "source": 4,
+      "target": 11
+    },
+    {
+      "source": 4,
+      "target": 12
+    },
+    {
+      "source": 5,
+      "target": 6
+    },
+    {
+      "source": 5,
+      "target": 9
+    },
+    {
+      "source": 5,
+      "target": 7
+    },
+    {
+      "source": 5,
+      "target": 8
+    },
+    {
+      "source": 5,
+      "target": 10
+    },
+    {
+      "source": 5,
+      "target": 11
+    },
+    {
+      "source": 5,
+      "target": 12
+    },
+    {
+      "source": 6,
+      "target": 7
+    },
+    {
+      "source": 6,
+      "target": 8
+    },
+    {
+      "source": 6,
+      "target": 9
+    },
+    {
+      "source": 6,
+      "target": 10
+    },
+    {
+      "source": 6,
+      "target": 11
+    },
+    {
+      "source": 6,
+      "target": 12
+    },
+    {
+      "source": 7,
+      "target": 10
+    },
+    {
+      "source": 7,
+      "target": 8
+    },
+    {
+      "source": 7,
+      "target": 9
+    },
+    {
+      "source": 7,
+      "target": 11
+    },
+    {
+      "source": 7,
+      "target": 12
+    },
+    {
+      "source": 8,
+      "target": 12
+    },
+    {
+      "source": 8,
+      "target": 10
+    },
+    {
+      "source": 8,
+      "target": 9
+    },
+    {
+      "source": 8,
+      "target": 11
+    },
+    {
+      "source": 9,
+      "target": 10
+    },
+    {
+      "source": 9,
+      "target": 11
+    },
+    {
+      "source": 9,
+      "target": 12
+    },
+    {
+      "source": 10,
+      "target": 11
+    },
+    {
+      "source": 10,
+      "target": 12
+    },
+    {
+      "source": 11,
+      "target": 12
+    }
+  ]
+}

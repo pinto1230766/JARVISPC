@@ -1,0 +1,418 @@
+{
+  "communities": {
+    "0": [
+      "build",
+      "build_build_graph",
+      "build_compute_links",
+      "build_compute_links_add_link",
+      "build_extract_excerpt",
+      "build_load_notes_dir",
+      "build_py_path",
+      "build_rationale_2",
+      "plugins_init_get_openai_tools_schema",
+      "plugins_init_load_all_plugins",
+      "plugins_init_py_any",
+      "plugins_init_rationale_15",
+      "plugins_init_rationale_53",
+      "server_build_system_prompt",
+      "server_jarvisstate",
+      "server_jarvisstate_discover_local_models",
+      "server_jarvisstate_get_permanent_context",
+      "server_jarvisstate_init",
+      "server_jarvisstate_learn_from_traces",
+      "server_jarvisstate_list_background_tasks",
+      "server_jarvisstate_load_all_note_texts",
+      "server_jarvisstate_load_config",
+      "server_jarvisstate_log_trace",
+      "server_jarvisstate_next_scripted_line",
+      "server_jarvisstate_rate_trace",
+      "server_jarvisstate_reload_plugins",
+      "server_jarvisstate_remember_note",
+      "server_jarvisstate_save_config",
+      "server_jarvisstate_search_notes",
+      "server_jarvisstate_set_dynamic_model",
+      "server_jarvisstate_set_gaming_mode",
+      "server_jarvisstate_set_gaming_mode_preload",
+      "server_jarvisstate_set_named_brain",
+      "server_jarvisstate_start_background_task",
+      "server_jarvisstate_start_background_task_worker",
+      "server_main",
+      "server_py_any",
+      "server_rationale_239",
+      "server_rationale_787",
+      "server_run_chat_turn",
+      "server_select_relevant_tools"
+    ],
+    "1": [
+      "base64",
+      "json",
+      "plugins_home_assistant",
+      "plugins_home_assistant_ha_call_service",
+      "plugins_home_assistant_ha_camera_snapshot",
+      "plugins_home_assistant_ha_config",
+      "plugins_home_assistant_ha_get_state",
+      "plugins_home_assistant_ha_list_devices",
+      "plugins_home_assistant_ha_request",
+      "plugins_home_assistant_py_any",
+      "plugins_home_assistant_rationale_1",
+      "plugins_llm_manager",
+      "plugins_llm_manager_list_local_models",
+      "plugins_llm_manager_py_any",
+      "plugins_llm_manager_query_provider_models",
+      "plugins_llm_manager_rationale_1",
+      "plugins_llm_manager_sync_local_models",
+      "plugins_pc_vision",
+      "plugins_pc_vision_analyze_image_with_local_model",
+      "plugins_pc_vision_capture_and_see_screen",
+      "plugins_pc_vision_capture_screen_to_jpeg",
+      "plugins_pc_vision_py_any",
+      "plugins_pc_vision_py_path",
+      "plugins_pc_vision_rationale_1",
+      "plugins_pc_vision_rationale_16",
+      "urllib_error",
+      "urllib_request"
+    ],
+    "2": [
+      "basehttprequesthandler",
+      "plugins_skills_md",
+      "plugins_skills_md_discover_skills",
+      "plugins_skills_md_list_skills",
+      "plugins_skills_md_load_skill_content",
+      "plugins_skills_md_parse_frontmatter",
+      "plugins_skills_md_py_any",
+      "plugins_skills_md_rationale_1",
+      "plugins_skills_md_rationale_12",
+      "plugins_skills_md_rationale_28",
+      "plugins_skills_md_read_skill",
+      "plugins_skills_md_save_skill",
+      "server_extract_pdf_text_fallback",
+      "server_jarvishandler",
+      "server_jarvishandler_do_get",
+      "server_jarvishandler_do_get_synth",
+      "server_jarvishandler_do_post",
+      "server_jarvishandler_do_post_synth",
+      "server_jarvishandler_log_message",
+      "server_jarvishandler_read_json_body",
+      "server_jarvishandler_send_json",
+      "server_rationale_753"
+    ],
+    "3": [
+      "datetime",
+      "platform",
+      "plugins_pc_system",
+      "plugins_pc_system_open_app_or_path",
+      "plugins_pc_system_pc_info",
+      "plugins_pc_system_py_any",
+      "plugins_pc_system_rationale_1",
+      "plugins_pc_system_run_powershell",
+      "plugins_self_dev",
+      "plugins_self_dev_backup_file",
+      "plugins_self_dev_dev_create_file",
+      "plugins_self_dev_dev_edit_code",
+      "plugins_self_dev_dev_list_code",
+      "plugins_self_dev_dev_read_code",
+      "plugins_self_dev_dev_rollback",
+      "plugins_self_dev_dev_search_code",
+      "plugins_self_dev_dev_verify_and_reload",
+      "plugins_self_dev_py_any",
+      "plugins_self_dev_py_path",
+      "plugins_self_dev_rationale_1",
+      "plugins_self_dev_resolve_in_project",
+      "shutil"
+    ],
+    "4": [
+      "asyncio",
+      "http_server",
+      "preflight",
+      "preflight_check",
+      "preflight_http_get",
+      "preflight_http_post",
+      "preflight_main",
+      "preflight_rationale_2",
+      "preflight_test_routes_unit",
+      "server",
+      "server_call_brain_once",
+      "server_call_brain_once_post",
+      "server_detect_dont_hold_back",
+      "server_detect_route",
+      "server_is_only_dont_hold_back",
+      "server_normalize_bare_phrase",
+      "server_rationale_2",
+      "server_rationale_669",
+      "server_strip_think_tags",
+      "threading",
+      "uuid"
+    ],
+    "5": [
+      "os",
+      "plugins_background_agent",
+      "plugins_background_agent_list_background_tasks",
+      "plugins_background_agent_py_any",
+      "plugins_background_agent_rationale_1",
+      "plugins_background_agent_set_task_callbacks",
+      "plugins_background_agent_start_background_task",
+      "plugins_pc_files",
+      "plugins_pc_files_list_dir",
+      "plugins_pc_files_py_any",
+      "plugins_pc_files_rationale_1",
+      "plugins_pc_files_read_file",
+      "plugins_pc_files_search_files",
+      "plugins_pc_files_write_file",
+      "plugins_skill_builder",
+      "plugins_skill_builder_create_plugin",
+      "plugins_skill_builder_py_any",
+      "plugins_skill_builder_rationale_1",
+      "plugins_skill_builder_reload_plugins",
+      "plugins_skill_builder_set_reload_callback",
+      "typing"
+    ],
+    "6": [
+      "plugins_graphify_tool",
+      "plugins_graphify_tool_find_graphify_exe",
+      "plugins_graphify_tool_graphify_build",
+      "plugins_graphify_tool_graphify_explain",
+      "plugins_graphify_tool_graphify_path",
+      "plugins_graphify_tool_graphify_query",
+      "plugins_graphify_tool_py_any",
+      "plugins_graphify_tool_py_path",
+      "plugins_graphify_tool_rationale_1",
+      "plugins_graphify_tool_run_graphify",
+      "plugins_pc_media_power",
+      "plugins_pc_media_power_adjust_volume",
+      "plugins_pc_media_power_lock_pc",
+      "plugins_pc_media_power_py_any",
+      "plugins_pc_media_power_rationale_1",
+      "plugins_pc_media_power_run_ps",
+      "subprocess"
+    ],
+    "7": [
+      "plugins_documents_rag",
+      "plugins_documents_rag_list_documents",
+      "plugins_documents_rag_py_any",
+      "plugins_documents_rag_py_path",
+      "plugins_documents_rag_rationale_1",
+      "plugins_documents_rag_read_doc_text",
+      "plugins_documents_rag_search_documents",
+      "plugins_web_search",
+      "plugins_web_search_fetch_url",
+      "plugins_web_search_py_any",
+      "plugins_web_search_rationale_1",
+      "plugins_web_search_strip_html",
+      "plugins_web_search_web_search",
+      "re",
+      "urllib_parse",
+      "zlib"
+    ],
+    "8": [
+      "benchmark",
+      "benchmark_main",
+      "benchmark_rationale_2",
+      "compare",
+      "compare_main",
+      "compare_rationale_2",
+      "html",
+      "importlib_util",
+      "pathlib",
+      "plugins_init",
+      "plugins_init_rationale_1",
+      "sys",
+      "time"
+    ],
+    "9": [
+      "ctypes",
+      "plugins_hardware_telemetry",
+      "plugins_hardware_telemetry_collect_telemetry",
+      "plugins_hardware_telemetry_get_gpu_stats",
+      "plugins_hardware_telemetry_get_ram_stats",
+      "plugins_hardware_telemetry_hardware_telemetry",
+      "plugins_hardware_telemetry_memorystatusex",
+      "plugins_hardware_telemetry_py_any",
+      "plugins_hardware_telemetry_rationale_1"
+    ],
+    "10": [
+      "plugins_pc_control",
+      "plugins_pc_control_focus_window",
+      "plugins_pc_control_get_clipboard",
+      "plugins_pc_control_list_windows",
+      "plugins_pc_control_py_any",
+      "plugins_pc_control_rationale_1",
+      "plugins_pc_control_run_ps",
+      "plugins_pc_control_send_keys",
+      "plugins_pc_control_set_clipboard"
+    ],
+    "11": [
+      "sync_llm",
+      "sync_llm_ensure_hardlink",
+      "sync_llm_get_safeollamaname",
+      "sync_llm_test_isgguffile"
+    ],
+    "12": [
+      "install_autostart"
+    ],
+    "13": [
+      "setup_home_assistant"
+    ]
+  },
+  "cohesion": {
+    "0": 0.08658536585365853,
+    "1": 0.15384615384615385,
+    "2": 0.1341991341991342,
+    "3": 0.1774891774891775,
+    "4": 0.14285714285714285,
+    "5": 0.12380952380952381,
+    "6": 0.21323529411764705,
+    "7": 0.20833333333333334,
+    "8": 0.2564102564102564,
+    "9": 0.4444444444444444,
+    "10": 0.4722222222222222,
+    "11": 0.5,
+    "12": 1.0,
+    "13": 1.0
+  },
+  "gods": [
+    {
+      "id": "server_jarvisstate",
+      "label": "JarvisState",
+      "degree": 23
+    },
+    {
+      "id": "server_run_chat_turn",
+      "label": "run_chat_turn()",
+      "degree": 18
+    },
+    {
+      "id": "plugins_pc_vision_analyze_image_with_local_model",
+      "label": "analyze_image_with_local_model()",
+      "degree": 10
+    },
+    {
+      "id": "plugins_hardware_telemetry_collect_telemetry",
+      "label": "collect_telemetry()",
+      "degree": 10
+    },
+    {
+      "id": "plugins_skills_md_discover_skills",
+      "label": "discover_skills()",
+      "degree": 9
+    },
+    {
+      "id": "plugins_graphify_tool_run_graphify",
+      "label": "_run_graphify()",
+      "degree": 9
+    },
+    {
+      "id": "build_build_graph",
+      "label": "build_graph()",
+      "degree": 8
+    },
+    {
+      "id": "server_jarvishandler",
+      "label": "JarvisHandler",
+      "degree": 7
+    },
+    {
+      "id": "plugins_home_assistant_ha_request",
+      "label": "_ha_request()",
+      "degree": 7
+    },
+    {
+      "id": "plugins_pc_control_run_ps",
+      "label": "_run_ps()",
+      "degree": 7
+    }
+  ],
+  "surprises": [
+    {
+      "source": "build_system_prompt()",
+      "target": "discover_skills()",
+      "source_files": [
+        "server.py",
+        "plugins/skills_md.py"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "run_chat_turn()",
+      "target": "load_skill_content()",
+      "source_files": [
+        "server.py",
+        "plugins/skills_md.py"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "main()",
+      "target": "collect_telemetry()",
+      "source_files": [
+        "benchmark.py",
+        "plugins/hardware_telemetry.py"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "run_chat_turn()",
+      "target": "get_openai_tools_schema()",
+      "source_files": [
+        "server.py",
+        "plugins/__init__.py"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories"
+    },
+    {
+      "source": "select_relevant_tools()",
+      "target": "get_openai_tools_schema()",
+      "source_files": [
+        "server.py",
+        "plugins/__init__.py"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `JarvisState` connect `JarvisState` to `pathlib`, `server.py`?",
+      "why": "High betweenness centrality (0.129) - this node is a cross-community bridge."
+    },
+    {
+      "type": "verify_inferred",
+      "question": "Are the 3 inferred relationships involving `run_chat_turn()` (e.g. with `.get_permanent_context()` and `.log_trace()`) actually correct?",
+      "why": "`run_chat_turn()` has 3 INFERRED edges - model-reasoned connections that need verification."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `JarvisState` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.08658536585365853 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `run_chat_turn()` connect `JarvisState` to `pathlib`, `skills_md.py`, `server.py`?",
+      "why": "High betweenness centrality (0.039) - this node is a cross-community bridge."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `skills_md.py` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.1341991341991342 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `JarvisHandler` connect `skills_md.py` to `server.py`?",
+      "why": "High betweenness centrality (0.030) - this node is a cross-community bridge."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `server.py` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected."
+    }
+  ]
+}
