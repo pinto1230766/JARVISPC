@@ -1,7 +1,7 @@
 # Graph Report - JARVISPC  (2026-12-05)
 
 ## Corpus Check
-- 48 files · ~89,856 words
+- 48 files · ~89,905 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: .bat 4, (none) 2)
 

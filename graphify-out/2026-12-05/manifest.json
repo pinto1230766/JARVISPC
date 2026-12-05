@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "notes_index.json": {
-    "mtime": 1796486550.7576268,
-    "seen": 1796486771.9114518,
-    "ast_hash": "b5a13cc57a418322a828c9f847d2b52e",
+    "mtime": 1796487590.6944396,
+    "seen": 1796487930.557798,
+    "ast_hash": "fb577c8c683c3b66ed5e750c4c035d4a",
     "semantic_hash": ""
   },
   "plugins/__init__.py": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "server.py": {
-    "mtime": 1796486755.1383824,
-    "seen": 1796486771.9114518,
-    "ast_hash": "39aabc6266682ffa280902e66edbeb70",
+    "mtime": 1796487894.13057,
+    "seen": 1796487930.557798,
+    "ast_hash": "c15354285f4639aab10a4cf913132885",
     "semantic_hash": ""
   },
   "setup-home-assistant.ps1": {
