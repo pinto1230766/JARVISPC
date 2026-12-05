@@ -418,8 +418,10 @@ class JarvisState:
         rate = str(tts_cfg.get("rate") or "+4%")
         pitch = str(tts_cfg.get("pitch") or "-3Hz")
         piper_available = Path(piper_voice).is_file()
+        voicestudio_url = str(tts_cfg.get("voicestudio_url") or "http://127.0.0.1:3900").strip()
+        voicestudio_voice = str(tts_cfg.get("voicestudio_voice") or "default").strip()
         cfg_engine = str(tts_cfg.get("engine") or "").strip().lower()
-        if cfg_engine in ("piper", "edge"):
+        if cfg_engine in ("voicestudio", "piper", "edge"):
             engine = cfg_engine
         else:
             engine = "piper" if piper_available else "edge"
@@ -429,6 +431,8 @@ class JarvisState:
             "piper_voice": piper_voice,
             "piper_python": piper_python,
             "edge_voice": edge_voice,
+            "voicestudio_url": voicestudio_url,
+            "voicestudio_voice": voicestudio_voice,
             "rate": rate,
             "pitch": pitch,
         }
@@ -441,11 +445,17 @@ class JarvisState:
             "piper_available": s["piper_available"],
             "piper_voice": s["piper_voice"],
             "edge_voice": s["edge_voice"],
+            "voicestudio_url": s["voicestudio_url"],
+            "voicestudio_voice": s["voicestudio_voice"],
         }
 
     def set_tts_engine(self, raw_engine: str) -> tuple[bool, dict[str, Any], str]:
         val = str(raw_engine or "").strip().lower()
         alias_map = {
+            "voicestudio": "voicestudio",
+            "vs": "voicestudio",
+            "omnivoice": "voicestudio",
+            "clone": "voicestudio",
             "piper": "piper",
             "local": "piper",
             "locale": "piper",
@@ -459,10 +469,10 @@ class JarvisState:
             "online": "edge",
         }
         normalized = alias_map.get(val)
-        if normalized not in ("piper", "edge"):
+        if normalized not in ("voicestudio", "piper", "edge"):
             status = self.get_tts_engine_status()
             status["ok"] = False
-            status["error"] = "Moteur TTS invalide : utilise 'piper' ou 'edge'."
+            status["error"] = "Moteur TTS invalide : utilise 'voicestudio', 'piper' ou 'edge'."
             return (
                 False,
                 status,
@@ -2133,6 +2143,29 @@ def _format_edge_output(mp3_bytes: bytes, response_format: str) -> tuple[bytes, 
     return mp3_bytes, "audio/mpeg", "edge"
 
 
+def _synth_voicestudio_audio(text: str, voice: str = "", base_url: str = "http://127.0.0.1:3900", fmt: str = "wav") -> tuple[bytes, str]:
+    """Appelle VoiceStudio local (OpenAI-compatible /v1/audio/speech sur :3900)."""
+    url = f"{base_url.rstrip('/')}/v1/audio/speech"
+    payload = {
+        "model": "tts-1",
+        "input": text,
+        "voice": voice or "default",
+        "response_format": "wav" if fmt == "wav" else "mp3",
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        data = resp.read()
+        ctype = str(resp.headers.get("Content-Type") or ("audio/wav" if fmt == "wav" else "audio/mpeg"))
+        if len(data) < 64:
+            raise RuntimeError("Réponse audio VoiceStudio vide.")
+        return data, ctype
+
+
 def synthesize_speech(
     state: JarvisState,
     clean_text: str,
@@ -2184,12 +2217,27 @@ def synthesize_speech(
     fmt = "wav" if str(response_format or "mp3").strip().lower() == "wav" else "mp3"
 
     raw_eng = str(engine_override or "").strip().lower()
-    if raw_eng in ("piper", "local", "locale", "offline"):
+    if raw_eng in ("voicestudio", "vs", "omnivoice", "clone"):
+        engine = "voicestudio"
+    elif raw_eng in ("piper", "local", "locale", "offline"):
         engine = "piper"
     elif raw_eng in ("edge", "henri", "online"):
         engine = "edge"
     else:
         engine = settings["engine"]
+
+    # Option VoiceStudio (:3900) avec repli automatique et instantané sur Piper FR si arrêté ou en mode gaming
+    if engine == "voicestudio" and not state.is_gaming_mode():
+        vs_url = str(settings.get("voicestudio_url") or "http://127.0.0.1:3900").strip()
+        vs_voice = str(settings.get("voicestudio_voice") or "default").strip()
+        if req_voice and req_voice.lower() not in ("alloy", "echo", "fable", "onyx", "nova", "shimmer"):
+            vs_voice = req_voice
+        try:
+            vs_bytes, vs_ctype = _synth_voicestudio_audio(clean_text, vs_voice, base_url=vs_url, fmt=fmt)
+            return vs_bytes, vs_ctype, "voicestudio"
+        except Exception as vs_exc:
+            LOGGER.info("VoiceStudio indisponible (%s), repli automatique sur Piper FR.", vs_exc)
+            engine = "piper"
 
     if engine == "piper" and piper_available:
         try:

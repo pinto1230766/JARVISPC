@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "notes_index.json": {
-    "mtime": 1796472717.2330735,
-    "seen": 1796485627.4235804,
-    "ast_hash": "e024712fac506d6c80586f8a697377c2",
+    "mtime": 1796486550.7576268,
+    "seen": 1796486771.9114518,
+    "ast_hash": "b5a13cc57a418322a828c9f847d2b52e",
     "semantic_hash": ""
   },
   "plugins/__init__.py": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "server.py": {
-    "mtime": 1796471714.7537227,
-    "seen": 1796471964.8960242,
-    "ast_hash": "0b798f9dac8529e352e6c1b01a90ec0e",
+    "mtime": 1796486755.1383824,
+    "seen": 1796486771.9114518,
+    "ast_hash": "39aabc6266682ffa280902e66edbeb70",
     "semantic_hash": ""
   },
   "setup-home-assistant.ps1": {
@@ -420,15 +420,21 @@
     "semantic_hash": ""
   },
   "tests/test_new_packs.py": {
-    "mtime": 1796485615.7496805,
-    "seen": 1796485627.4235804,
-    "ast_hash": "6934088af2adb4f6be9a52412fd5e0b9",
+    "mtime": 1796486324.30575,
+    "seen": 1796486340.045056,
+    "ast_hash": "4f37e0fe251101aebe75119b2f63857d",
     "semantic_hash": ""
   },
   "viewer/index.html": {
     "mtime": 1796478307.3959188,
     "seen": 1796485627.4235804,
     "ast_hash": "caa3c5c523a3bb4dd89019e4c4fb5990",
+    "semantic_hash": ""
+  },
+  "plugins/image_gen_local.py": {
+    "mtime": 1796486315.2506707,
+    "seen": 1796486340.045056,
+    "ast_hash": "69a93e33e5fb9c7ca8c6dc47e3c77a9f",
     "semantic_hash": ""
   }
 }
