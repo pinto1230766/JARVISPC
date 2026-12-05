@@ -191,29 +191,29 @@ def test_image_gen_local_builds_valid_sd_command(tmp_path: Path) -> None:
     assert "-s" in cmd and "42" in cmd
 
 
-def test_video_gen_local_builds_valid_wan_command(tmp_path: Path) -> None:
+def test_video_gen_local_builds_valid_h3_command(tmp_path: Path) -> None:
     from plugins import video_gen_local
 
-    cmd = video_gen_local._build_wan_command(
+    cmd = video_gen_local._build_h3_command(
         tmp_path / "sd-cli.exe",
         {
-            "diffusion": tmp_path / "wan2.1_t2v_1.3B_fp16.safetensors",
-            "t5xxl": tmp_path / "umt5-xxl-encoder-Q5_K_M.gguf",
-            "vae": tmp_path / "wan_2.1_vae.safetensors",
+            "diffusion": tmp_path / "minimax_h3_fl2va_pruned-Q4_K.gguf",
+            "llm": tmp_path / "qwen3vl_32b_minimax_h3-Q2_K_M.gguf",
+            "vae": tmp_path / "minimax_h3_video_vae_fp16.safetensors",
+            "audio_vae": tmp_path / "minimax_h3_audio_vae_fp32.safetensors",
         },
-        prompt="A cinematic sunset over futuristic Paris",
+        prompt="A cinematic sunset over futuristic Paris with soft ambient synth",
         negative_prompt="blurry",
-        out_path=tmp_path / "out.avi",
-        width=640,
-        height=384,
-        video_frames=17,
-        fps=16,
-        steps=10,
-        cfg_scale=6.0,
-        flow_shift=3.0,
+        out_path=tmp_path / "out.mp4",
+        width=1280,
+        height=704,
+        video_frames=120,
+        fps=24,
+        sigmas_preset="hyperflow-h3-flash-6",
+        cfg_scale=1.0,
         seed=7,
     )
     assert "-M" in cmd and "vid_gen" in cmd
-    assert "--t5xxl" in cmd
-    assert "--video-frames" in cmd and "17" in cmd
-    assert "--flow-shift" in cmd and "3.0" in cmd
+    assert "--llm" in cmd
+    assert "--audio-vae" in cmd
+    assert "--sigmas" in cmd and "hyperflow-h3-flash-6" in cmd
