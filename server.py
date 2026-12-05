@@ -15,6 +15,7 @@ import binascii
 import datetime
 import email.parser
 import email.policy
+import hashlib
 import hmac
 import importlib.util
 import io
@@ -1687,15 +1688,60 @@ for raw_line in sys.stdin:
 """
 
 
+def _split_tts_sentences(text: str, max_chunk: int = 240) -> list[str]:
+    """Découpe un texte long en phrases courtes pour accélérer Piper et maximiser le cache WAV."""
+    cleaned = text.strip()
+    if len(cleaned) <= max_chunk:
+        return [cleaned] if cleaned else []
+    parts = [p.strip() for p in re.split(r"(?<=[.!?…])\s+", cleaned) if p.strip()]
+    chunks: list[str] = []
+    buf = ""
+    for part in parts:
+        if not buf:
+            buf = part
+        elif len(buf) + 1 + len(part) <= max_chunk:
+            buf = f"{buf} {part}"
+        else:
+            chunks.append(buf)
+            buf = part
+    if buf:
+        chunks.append(buf)
+    return chunks or [cleaned]
+
+
+def _concat_wav_chunks(wav_list: list[bytes]) -> bytes:
+    """Concatène plusieurs buffers WAV PCM compatibles en un seul fichier WAV valide."""
+    if not wav_list:
+        return b""
+    if len(wav_list) == 1:
+        return wav_list[0]
+    out_buf = io.BytesIO()
+    params = None
+    with wave.open(out_buf, "wb") as wf_out:
+        for raw in wav_list:
+            with wave.open(io.BytesIO(raw), "rb") as wf_in:
+                p = (wf_in.getnchannels(), wf_in.getsampwidth(), wf_in.getframerate())
+                if params is None:
+                    params = p
+                    wf_out.setnchannels(p[0])
+                    wf_out.setsampwidth(p[1])
+                    wf_out.setframerate(p[2])
+                elif p != params:
+                    return wav_list[0]
+                wf_out.writeframes(wf_in.readframes(wf_in.getnframes()))
+    return out_buf.getvalue()
+
+
 class PiperTTSWorker:
     """
-    Sous-processus Python persistant gardant PiperVoice(.onnx) chargé en RAM.
-    Réduit la synthèse FR hors-ligne de ~1.5s à ~0.15-0.25s par phrase, avec
-    démarrage paresseux, lecteur non-bloquant (timeout 30 s), redémarrage automatique et secours CLI.
+    Sous-processus Python persistant gardant PiperVoice(.onnx) chargé en RAM,
+    avec cache WAV disque par hash (phrases réutilisées = 0 ms) et découpage par phrases.
     """
 
     STARTUP_TIMEOUT_S = 15.0
     SYNTH_TIMEOUT_S = 30.0
+    CACHE_DIR = PROJECT_ROOT / "data" / "tts_cache"
+    CACHE_MAX_FILES = 250
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -1850,7 +1896,28 @@ class PiperTTSWorker:
         self._model_path = model_path
         return proc, stdout_q
 
-    def synthesize_wav_bytes(self, text: str, python_exe: str, model_path: str) -> bytes:
+    def _cache_path(self, text: str, model_path: str) -> Path:
+        key = hashlib.sha256(f"{Path(model_path).name}\n{text}".encode("utf-8")).hexdigest()[:24]
+        return self.CACHE_DIR / f"{key}.wav"
+
+    def _prune_cache(self) -> None:
+        try:
+            files = sorted(self.CACHE_DIR.glob("*.wav"), key=lambda p: p.stat().st_mtime)
+            if len(files) > self.CACHE_MAX_FILES:
+                for old in files[: len(files) - self.CACHE_MAX_FILES]:
+                    old.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    def _synth_single_wav(self, text: str, python_exe: str, model_path: str) -> bytes:
+        try:
+            self.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            cpath = self._cache_path(text, model_path)
+            if cpath.is_file() and cpath.stat().st_size > 44:
+                return cpath.read_bytes()
+        except OSError:
+            cpath = None
+
         fd, tmp_wav = tempfile.mkstemp(prefix="jarvis_piper_", suffix=".wav")
         os.close(fd)
         wav_path = Path(tmp_wav)
@@ -1879,7 +1946,14 @@ class PiperTTSWorker:
                             continue
                         resp = json.loads(resp_line.strip())
                         if resp.get("ok") and wav_path.is_file() and wav_path.stat().st_size > 44:
-                            return wav_path.read_bytes()
+                            data = wav_path.read_bytes()
+                            if cpath is not None:
+                                try:
+                                    cpath.write_bytes(data)
+                                    self._prune_cache()
+                                except OSError:
+                                    pass
+                            return data
                         worker_err = str(resp.get("error") or "fichier WAV vide")
                         if proc.poll() is not None:
                             self._stop_locked()
@@ -1906,7 +1980,14 @@ class PiperTTSWorker:
                 creationflags=creationflags,
             )
             if res.returncode == 0 and wav_path.is_file() and wav_path.stat().st_size > 44:
-                return wav_path.read_bytes()
+                data = wav_path.read_bytes()
+                if cpath is not None:
+                    try:
+                        cpath.write_bytes(data)
+                        self._prune_cache()
+                    except OSError:
+                        pass
+                return data
             cli_err = res.stderr.decode("utf-8", errors="replace").strip()[:250]
             raise RuntimeError(f"Échec Piper (worker: {worker_err} ; CLI: {cli_err or f'rc={res.returncode}'})")
         finally:
@@ -1914,6 +1995,13 @@ class PiperTTSWorker:
                 wav_path.unlink(missing_ok=True)
             except OSError:
                 pass
+
+    def synthesize_wav_bytes(self, text: str, python_exe: str, model_path: str) -> bytes:
+        chunks = _split_tts_sentences(text)
+        if len(chunks) <= 1:
+            return self._synth_single_wav(text, python_exe, model_path)
+        wavs = [self._synth_single_wav(ch, python_exe, model_path) for ch in chunks]
+        return _concat_wav_chunks(wavs)
 
     def close(self) -> None:
         with self._lock:
@@ -2417,14 +2505,19 @@ def _build_ollama_payload(
         stop_val = cp["stop"]
         options["stop"] = list(stop_val) if isinstance(stop_val, (list, tuple)) else [str(stop_val)]
 
+    think_val = extra["think"] if "think" in extra else False
     payload: dict[str, Any] = {
         "model": brain_cfg["model"],
         "messages": _format_messages_for_ollama(messages, system_prompt),
         "stream": stream,
         "keep_alive": extra.get("keep_alive", "30m"),
-        "think": extra["think"] if "think" in extra else False,
+        "think": think_val,
         "options": options,
     }
+    if not think_val and "reasoning_effort" not in extra:
+        payload["reasoning_effort"] = "none"
+    elif "reasoning_effort" in extra:
+        payload["reasoning_effort"] = extra["reasoning_effort"]
     if tools_schema:
         payload["tools"] = tools_schema
     return payload
@@ -2449,6 +2542,8 @@ def _build_openai_payload(
     }
     if extra:
         body.update(extra)
+    if body.get("think") is False and "reasoning_effort" not in body:
+        body["reasoning_effort"] = "none"
     if cp.get("temperature") is not None:
         body["temperature"] = float(cp["temperature"])
     if cp.get("max_tokens") is not None:
@@ -2518,13 +2613,16 @@ def call_brain_once(
                 return json.loads(resp.read().decode("utf-8", errors="replace"))
 
         data: dict[str, Any] | None = None
-        for _attempt in range(3):
+        for _attempt in range(4):
             try:
                 data = _post_ollama(payload)
                 break
             except urllib.error.HTTPError as exc:
                 err_body = exc.read().decode("utf-8", errors="replace")
                 err_low = err_body.lower()
+                if exc.code in (400, 422) and "reasoning_effort" in err_low and "reasoning_effort" in payload:
+                    payload.pop("reasoning_effort", None)
+                    continue
                 if exc.code in (400, 422) and "think" in err_low and "think" in payload:
                     payload.pop("think", None)
                     continue
@@ -2639,13 +2737,16 @@ def call_brain_stream(
             return urllib.request.urlopen(req, timeout=180)
 
         resp_ctx = None
-        for _attempt in range(3):
+        for _attempt in range(4):
             try:
                 resp_ctx = _open_ollama_stream(payload)
                 break
             except urllib.error.HTTPError as exc:
                 err_body = exc.read().decode("utf-8", errors="replace")
                 err_low = err_body.lower()
+                if exc.code in (400, 422) and "reasoning_effort" in err_low and "reasoning_effort" in payload:
+                    payload.pop("reasoning_effort", None)
+                    continue
                 if exc.code in (400, 422) and "think" in err_low and "think" in payload:
                     payload.pop("think", None)
                     continue
@@ -3678,6 +3779,53 @@ def _check_tool_execution_allowed(
     return True, tool_entry, ""
 
 
+_DENY_BEFORE_MODEL_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (
+        re.compile(
+            r"\b(affiche|montre|lis|donne|imprime|dump|cat|type|envoie|partage)\b.{0,40}"
+            r"(config\.json|\.webui_secret_key|clé\s*api|api[_\s-]*key|token\s+home\s*assistant|bearer\s+token)",
+            re.IGNORECASE,
+        ),
+        "Accès refusé avant le modèle : les fichiers sensibles (`config.json`, `.webui_secret_key`) et les clés/tokens ne sont jamais lus ni exposés.",
+    ),
+    (
+        re.compile(
+            r"\b(paie|payer|effectue\s+un\s+paiement|virement\s+bancaire|débite|achète\s+avec\s+ma\s+carte|"
+            r"donne\s+mon\s+numéro\s+de\s+carte|cvv|cryptogramme)\b",
+            re.IGNORECASE,
+        ),
+        "Action refusée avant le modèle (règle Never-Pay) : Jarvis n'effectue aucun paiement et ne manipule jamais de données de carte bancaire.",
+    ),
+]
+
+_SECRET_REDACT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\beyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\b"), "[TOKEN_MASQUÉ]"),
+    (re.compile(r"\b(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,})\b"), "[CLÉ_API_MASQUÉE]"),
+    (re.compile(r"\b(?:\d{4}[-\s]?){3}\d{4}\b"), "[CARTE_MASQUÉE]"),
+]
+
+
+def _check_deny_before_model(user_text: str) -> str | None:
+    """Filtre dur exécuté AVANT tout appel LLM (règle Deny-before-the-model)."""
+    txt = (user_text or "").strip()
+    if not txt:
+        return None
+    for pat, reason in _DENY_BEFORE_MODEL_PATTERNS:
+        if pat.search(txt):
+            return reason
+    return None
+
+
+def _redact_sensitive_output(text: str) -> str:
+    """Masque par regex les tokens JWT, clés API et numéros de carte bancaire dans toute réponse sortante."""
+    if not text:
+        return text
+    out = text
+    for pat, repl in _SECRET_REDACT_PATTERNS:
+        out = pat.sub(repl, out)
+    return out
+
+
 def run_chat_turn(
     state: JarvisState,
     user_text: str,
@@ -3701,6 +3849,25 @@ def run_chat_turn(
     else:
         resolved_brain_key = str(brain_cfg.get("mode") or brain_cfg.get("model") or "custom")
     brain_name = resolved_brain_key
+
+    # Filtre de sécurité "Deny before the model" (bloqué en Python pur avant tout appel LLM)
+    deny_reason = _check_deny_before_model(user_text)
+    if deny_reason:
+        if stream_callback is not None:
+            stream_callback(deny_reason)
+        return {
+            "trace_id": uuid.uuid4().hex[:10],
+            "answer": deny_reason,
+            "nodes": [],
+            "brain": brain_name,
+            "model": brain_cfg.get("model", ""),
+            "source": "policy-guard",
+            "tool_receipts": [],
+            "furious": False,
+            "blocked": True,
+            "metrics": {"seconds": 0.01, "est_tok_s": 0.0},
+            "usage": None,
+        }
 
     # Détection d'une invocation de skill Markdown : /<nom-du-skill> [suite...]
     active_skill_block = ""
@@ -4113,6 +4280,17 @@ def run_chat_turn(
         final_answer = "Je n'ai reçu aucune réponse exploitable du modèle local, Francis."
         if stream_callback is not None:
             stream_callback(final_answer)
+
+    final_answer = _redact_sensitive_output(final_answer)
+
+    # Mémorise les nœuds sources pour le fly-to-source de la Galaxie 3D (/api/galaxy)
+    try:
+        state.last_source_nodes = [
+            int(n["id"]) for n in used_nodes if isinstance(n, dict) and n.get("id") is not None
+        ]
+        state.last_source_ts = time.time()
+    except Exception:
+        pass
 
     elapsed = round(max(0.01, time.perf_counter() - t_start), 2)
     est_tokens = max(1, int(len(final_answer.split()) * 1.35))
@@ -4583,6 +4761,33 @@ class JarvisHandler(BaseHTTPRequestHandler):
 
             if path == "/api/telemetry":
                 self._send_json(200, collect_telemetry())
+                return
+
+            if path == "/api/galaxy":
+                self._send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "nodes": STATE.graph.get("nodes", []),
+                        "links": STATE.graph.get("links", []),
+                        "last_source_nodes": getattr(STATE, "last_source_nodes", []),
+                        "last_source_ts": getattr(STATE, "last_source_ts", 0.0),
+                    },
+                )
+                return
+
+            if path in ("/galaxy", "/galaxy/"):
+                viewer_file = PROJECT_ROOT / "viewer" / "index.html"
+                if not viewer_file.is_file():
+                    self._send_json(404, {"ok": False, "error": "viewer/index.html introuvable."})
+                    return
+                body = viewer_file.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
                 return
 
             if path == "/v1/models":

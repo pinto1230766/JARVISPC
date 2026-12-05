@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "notes_index.json": {
-    "mtime": 1796461899.9949212,
-    "seen": 1796471001.72043,
-    "ast_hash": "f574f4625b8802611dae405d72304ed0",
+    "mtime": 1796471043.5517385,
+    "seen": 1796471964.8960242,
+    "ast_hash": "8955ea3b1b996c798f44b3f0f3167978",
     "semantic_hash": ""
   },
   "plugins/__init__.py": {
@@ -126,15 +126,15 @@
     "semantic_hash": ""
   },
   "preflight.py": {
-    "mtime": 1796308322.083463,
-    "seen": 1796308397.7182825,
-    "ast_hash": "2322986b98a9b8234de2ec4a76770339",
+    "mtime": 1796471896.142263,
+    "seen": 1796471964.8960242,
+    "ast_hash": "812076a2ef92754cb27ab73c2c60d29d",
     "semantic_hash": ""
   },
   "server.py": {
-    "mtime": 1796470912.8604648,
-    "seen": 1796471001.72043,
-    "ast_hash": "55335f36b6861accd88f96bf9c26b6b7",
+    "mtime": 1796471714.7537227,
+    "seen": 1796471964.8960242,
+    "ast_hash": "0b798f9dac8529e352e6c1b01a90ec0e",
     "semantic_hash": ""
   },
   "setup-home-assistant.ps1": {
@@ -399,6 +399,36 @@
     "mtime": 1796470936.168769,
     "seen": 1796471001.72043,
     "ast_hash": "54dea8d304c80d7fdd597a36e2af8931",
+    "semantic_hash": ""
+  },
+  "drill.py": {
+    "mtime": 1796471863.982631,
+    "seen": 1796471964.8960242,
+    "ast_hash": "082bef0c856c375d0d3fbe9f57d9d770",
+    "semantic_hash": ""
+  },
+  "plugins/invoice_engine.py": {
+    "mtime": 1796471945.105527,
+    "seen": 1796471964.8960242,
+    "ast_hash": "ac00f2bdc1e9821e72591453d1ef7269",
+    "semantic_hash": ""
+  },
+  "plugins/xray_teardown.py": {
+    "mtime": 1796471819.2269747,
+    "seen": 1796471964.8960242,
+    "ast_hash": "0a70e954f3db79aad0b1526b446539d6",
+    "semantic_hash": ""
+  },
+  "tests/test_new_packs.py": {
+    "mtime": 1796471945.1862657,
+    "seen": 1796471964.8960242,
+    "ast_hash": "4da564984358aed5d82b9c738687837c",
+    "semantic_hash": ""
+  },
+  "viewer/index.html": {
+    "mtime": 1796471863.9003668,
+    "seen": 1796471964.8960242,
+    "ast_hash": "3f5a327a8982b029c2a9b40ad0d981ef",
     "semantic_hash": ""
   }
 }

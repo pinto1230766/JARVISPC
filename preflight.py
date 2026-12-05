@@ -564,6 +564,41 @@ def main() -> None:
     except Exception as exc:
         check("Daemon vocal mains-libres (jarvis_voice.py --self-test)", False, str(exc))
 
+    # 10. Galaxie 3D locale + Budget de latence (think + speak)
+    try:
+        g_code, g_body = http_get("/api/galaxy", timeout=10)
+        g_data = json.loads(g_body) if g_code == 200 else {}
+        check(
+            "Galaxie 3D locale (/api/galaxy)",
+            g_code == 200 and g_data.get("ok") is True and isinstance(g_data.get("nodes"), list),
+            f"{len(g_data.get('nodes', []))} notes",
+        )
+        t_think0 = time.perf_counter()
+        lb_code, _ = http_post_json(
+            "/v1/chat/completions",
+            {
+                "model": "jarvis",
+                "stream": False,
+                "messages": [{"role": "user", "content": "Réponds par OK."}],
+            },
+            timeout=60,
+        )
+        think_s = time.perf_counter() - t_think0
+        t_spk0 = time.perf_counter()
+        sp_code, _, sp_bytes = http_post_bytes(
+            "/v1/audio/speech",
+            {"model": "tts-1", "voice": "tom", "input": "Système opérationnel.", "response_format": "wav"},
+            timeout=30,
+        )
+        speak_s = time.perf_counter() - t_spk0
+        check(
+            "Budget de latence local (think + speak)",
+            lb_code == 200 and sp_code == 200 and len(sp_bytes) > 44,
+            f"réfléchir {think_s:.2f} s · parler {speak_s:.2f} s",
+        )
+    except Exception as exc:
+        check("Galaxie 3D + Budget de latence", False, str(exc))
+
     print(f"\n{passed} pass, {failed} fail")
     if failed:
         sys.exit(1)

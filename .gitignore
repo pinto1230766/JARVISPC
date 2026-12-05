@@ -17,13 +17,17 @@ voices/
 
 # Documents privés & index RAG
 documents/*.pdf
+documents/factures/
 documents/.rag_index.json
 data/reminders.json
+data/tts_cache/
+notes/captures/teardowns/*.png
 
 # Sauvegardes, caches & artefacts générés
 .backups/
 __pycache__/
 *.pyc
 *.html
+!viewer/index.html
 start-jarvis-autostart.ps1
 uploads/

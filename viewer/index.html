@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.A.R.V.I.S — Galaxie 3D des Notes (100 % Local)</title>
+<style>
+  :root {
+    --bg: #030712;
+    --panel: rgba(15, 23, 42, 0.88);
+    --border: rgba(56, 189, 248, 0.28);
+    --cyan: #38bdf8;
+    --cyan-bright: #7dd3fc;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: radial-gradient(circle at 50% 45%, #0b132b 0%, #030712 72%);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    pointer-events: none;
+  }
+  .badge, .search-box {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 14px;
+    backdrop-filter: blur(8px);
+  }
+  .badge h1 {
+    margin: 0; font-size: 14px; letter-spacing: 0.12em; color: var(--cyan);
+    text-transform: uppercase;
+  }
+  .badge .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .search-box { display: flex; align-items: center; gap: 8px; }
+  .search-box input {
+    background: transparent; border: none; outline: none; color: var(--text);
+    font-size: 13px; width: 220px;
+  }
+  .search-box button {
+    background: rgba(56, 189, 248, 0.16); color: var(--cyan-bright);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 10px; font-size: 12px; cursor: pointer;
+  }
+  .search-box button:hover { background: rgba(56, 189, 248, 0.3); }
+  .drawer {
+    position: fixed; right: 16px; bottom: 16px; width: 340px; max-height: 48vh;
+    overflow-y: auto; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 16px; backdrop-filter: blur(10px);
+    display: none;
+  }
+  .drawer.open { display: block; }
+  .drawer h2 { margin: 0 0 6px 0; font-size: 15px; color: var(--cyan-bright); }
+  .drawer .meta { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+  .drawer pre {
+    margin: 0; white-space: pre-wrap; font-family: inherit;
+    font-size: 12.5px; line-height: 1.5; color: #cbd5e1;
+  }
+  .legend {
+    position: fixed; left: 16px; bottom: 16px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 7px 12px; font-size: 11px; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<canvas id="galaxy"></canvas>
+
+<div class="hud-top">
+  <div class="badge">
+    <h1>J.A.R.V.I.S · GALAXIE 3D</h1>
+    <div class="sub" id="stats">Chargement des notes locales…</div>
+  </div>
+  <div class="search-box">
+    <input id="search" type="text" placeholder="Voler vers une note…">
+    <button id="btnReset">Recentrer</button>
+  </div>
+</div>
+
+<div class="drawer" id="drawer">
+  <h2 id="dTitle"></h2>
+  <div class="meta" id="dMeta"></div>
+  <pre id="dBody"></pre>
+</div>
+
+<div class="legend">
+  Glisser : orbite 3D · Molette : zoom · Clic : lire la note · Fly-to-source auto actif
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('galaxy');
+  const ctx = canvas.getContext('2d');
+  const statsEl = document.getElementById('stats');
+  const searchEl = document.getElementById('search');
+  const drawer = document.getElementById('drawer');
+  const dTitle = document.getElementById('dTitle');
+  const dMeta = document.getElementById('dMeta');
+  const dBody = document.getElementById('dBody');
+
+  let width = 0, height = 0;
+  function resize() {
+    width = canvas.width = window.innerWidth * devicePixelRatio;
+    height = canvas.height = window.innerHeight * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const palette = ['#38bdf8', '#22d3ee', '#818cf8', '#34d399', '#f472b6', '#fbbf24', '#a78bfa'];
+  let nodes = [];
+  let links = [];
+  let activeIds = new Set();
+  let selectedId = null;
+  let lastSourceTs = 0;
+
+  let rotY = 0.4, rotX = 0.25, targetRotY = 0.4, targetRotX = 0.25;
+  let zoom = 1.0, targetZoom = 1.0;
+  let dragging = false, lastX = 0, lastY = 0;
+  let autoSpin = true;
+
+  function colorForGroup(group) {
+    let h = 0;
+    for (let i = 0; i < group.length; i++) h = (h * 31 + group.charCodeAt(i)) >>> 0;
+    return palette[h % palette.length];
+  }
+
+  function layoutNodes(rawNodes) {
+    const n = rawNodes.length || 1;
+    const radius = Math.min(window.innerWidth, window.innerHeight) * 0.34;
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    return rawNodes.map((nd, i) => {
+      const y = 1 - (i / Math.max(1, n - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = golden * i;
+      const jitter = 0.78 + ((i * 37) % 100) / 220;
+      return {
+        ...nd,
+        x: Math.cos(theta) * r * radius * jitter,
+        y: y * radius * jitter,
+        z: Math.sin(theta) * r * radius * jitter,
+        color: colorForGroup(nd.group || 'racine'),
+        sx: 0, sy: 0, scale: 1
+      };
+    });
+  }
+
+  function flyToNode(node) {
+    if (!node) return;
+    autoSpin = false;
+    selectedId = node.id;
+    targetRotY = -Math.atan2(node.x, node.z || 0.001);
+    const horiz = Math.hypot(node.x, node.z);
+    targetRotX = Math.atan2(node.y, horiz || 0.001);
+    targetZoom = 1.55;
+    showDrawer(node);
+  }
+
+  function showDrawer(node) {
+    dTitle.textContent = node.label || ('Note #' + node.id);
+    dMeta.textContent = (node.group || 'racine') + (node.path ? ' · ' + node.path : '');
+    dBody.textContent = node.excerpt || '(Aucun extrait)';
+    drawer.classList.add('open');
+  }
+
+  async function loadGalaxy(initial = false) {
+    try {
+      const res = await fetch('/api/galaxy');
+      const data = await res.json();
+      if (!data.ok) return;
+      if (initial || data.nodes.length !== nodes.length) {
+        nodes = layoutNodes(data.nodes || []);
+        links = data.links || [];
+        statsEl.textContent = `${nodes.length} notes · ${links.length} liens · 100 % local`;
+      }
+      if (data.last_source_ts && data.last_source_ts > lastSourceTs) {
+        lastSourceTs = data.last_source_ts;
+        activeIds = new Set(data.last_source_nodes || []);
+        if (data.last_source_nodes && data.last_source_nodes.length > 0) {
+          const target = nodes.find(n => n.id === data.last_source_nodes[0]);
+          if (target) flyToNode(target);
+        }
+      }
+    } catch (_) {}
+  }
+
+  loadGalaxy(true);
+  setInterval(() => loadGalaxy(false), 3000);
+
+  canvas.addEventListener('mousedown', e => {
+    dragging = true; autoSpin = false; lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    targetRotY += (e.clientX - lastX) * 0.006;
+    targetRotX = Math.max(-1.4, Math.min(1.4, targetRotX + (e.clientY - lastY) * 0.006));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    targetZoom = Math.max(0.45, Math.min(2.8, targetZoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+  }, { passive: false });
+
+  canvas.addEventListener('click', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    let best = null, bestD = 22;
+    for (const n of nodes) {
+      const d = Math.hypot(n.sx - mx, n.sy - my);
+      if (d < bestD) { bestD = d; best = n; }
+    }
+    if (best) flyToNode(best);
+  });
+
+  searchEl.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const q = searchEl.value.trim().toLowerCase();
+    if (!q) return;
+    const found = nodes.find(n => (n.label || '').toLowerCase().includes(q) || (n.excerpt || '').toLowerCase().includes(q));
+    if (found) flyToNode(found);
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    targetZoom = 1.0; targetRotX = 0.25; autoSpin = true; selectedId = null;
+    drawer.classList.remove('open');
+  });
+
+  function render() {
+    const w = window.innerWidth, h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (autoSpin) targetRotY += 0.0018;
+    rotY += (targetRotY - rotY) * 0.08;
+    rotX += (targetRotX - rotX) * 0.08;
+    zoom += (targetZoom - zoom) * 0.08;
+
+    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+    const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+    const fov = 720 * zoom;
+    const cx = w / 2, cy = h / 2;
+
+    const projected = nodes.map(n => {
+      const x1 = n.x * cosY - n.z * sinY;
+      const z1 = n.z * cosY + n.x * sinY;
+      const y2 = n.y * cosX - z1 * sinX;
+      const z2 = z1 * cosX + n.y * sinX;
+      const depth = fov / (fov + z2 + 420);
+      n.sx = cx + x1 * depth;
+      n.sy = cy + y2 * depth;
+      n.scale = depth;
+      return { n, z2 };
+    });
+
+    // Liens
+    ctx.lineWidth = 0.9;
+    for (const l of links) {
+      const a = nodes[l.source], b = nodes[l.target];
+      if (!a || !b) continue;
+      const hi = activeIds.has(a.id) || activeIds.has(b.id) || a.id === selectedId || b.id === selectedId;
+      ctx.strokeStyle = hi ? 'rgba(56, 189, 248, 0.55)' : 'rgba(148, 163, 184, 0.14)';
+      ctx.beginPath();
+      ctx.moveTo(a.sx, a.sy);
+      ctx.lineTo(b.sx, b.sy);
+      ctx.stroke();
+    }
+
+    // Nœuds triés du fond vers l'avant
+    projected.sort((a, b) => b.z2 - a.z2);
+    for (const { n } of projected) {
+      const isHi = activeIds.has(n.id) || n.id === selectedId;
+      const r = Math.max(2.5, (isHi ? 8.5 : 4.8) * n.scale);
+      if (isHi) {
+        ctx.beginPath();
+        ctx.arc(n.sx, n.sy, r * 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(n.sx, n.sy, r, 0, Math.PI * 2);
+      ctx.fillStyle = isHi ? '#7dd3fc' : n.color;
+      ctx.fill();
+
+      if (isHi || n.scale > 0.78) {
+        ctx.font = `${isHi ? '600 12px' : '10.5px'} "Segoe UI", sans-serif`;
+        ctx.fillStyle = isHi ? '#f8fafc' : 'rgba(226, 232, 240, 0.72)';
+        ctx.fillText(n.label || '', n.sx + r + 5, n.sy + 4);
+      }
+    }
+    requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>
