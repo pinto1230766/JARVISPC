@@ -91,3 +91,11 @@ python E:\JARVISPC\compare.py
 # Mise à jour du graphe de connaissances Graphify
 graphify update .
 ```
+
+## Sauvegarde & Diagnostic
+
+Jarvis est destiné à un usage personnel et local. Pour sauvegarder les données, arrête d'abord Jarvis et copie vers un disque de sauvegarde : `config.json`, `.webui_secret_key`, `documents/`, `notes/`, `notes_index.json`, `traces/` si tu souhaites conserver l'historique, ainsi que les modèles et voix stockés hors du dépôt. Garde cette sauvegarde privée : elle contient des secrets et des données personnelles. Ne la place pas dans Git.
+
+Pour restaurer, remets ces éléments dans `E:\JARVISPC`, vérifie les ACL de `config.json`, puis lance `start-jarvis.bat`. Vérifie ensuite `http://127.0.0.1:4700/api/status` et exécute `python E:\JARVISPC\preflight.py`. Pour l'accès mobile via Tailscale, lance `start-jarvis-tailscale.bat` et vérifie l'accès depuis un appareil connecté au même tailnet ; ne change pas les adresses d'écoute (`127.0.0.1`) pour résoudre un problème Tailscale.
+
+En cas d'indisponibilité, vérifie dans cet ordre : processus Jarvis, `logs/jarvis_server.log`, statut Ollama/LM Studio, ports locaux 4700 et 8080, puis état `tailscale serve`. Les tests unitaires sont hors ligne ; le préflight et le contrôle mobile nécessitent les services réels démarrés.

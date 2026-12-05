@@ -18,6 +18,7 @@ voices/
 # Documents privés & index RAG
 documents/*.pdf
 documents/.rag_index.json
+data/reminders.json
 
 # Sauvegardes, caches & artefacts générés
 .backups/

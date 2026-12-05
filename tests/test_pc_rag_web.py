@@ -171,6 +171,12 @@ def test_pc_system_info_and_destructive_ps_confirm() -> None:
         assert res["needs_confirmation"] is True
         assert res.get("confirmation_code")
 
+    harmless = pc_system._run_powershell({"command": "Get-Date"})
+    assert harmless["needs_confirmation"] is True
+    code = harmless["confirmation_code"]
+    confirmed = pc_system._run_powershell({"command": "Get-Date", "confirm": True, "confirmation_code": code})
+    assert "needs_confirmation" not in confirmed
+
 
 def test_web_search_ssrf_blocked_and_ddg_parser(monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_getaddrinfo(host: str, port: int, type: int = 0):
@@ -260,7 +266,15 @@ def test_get_news_rss_parser(monkeypatch: pytest.MonkeyPatch) -> None:
             return FakeResp()
 
     monkeypatch.setattr(web_search, "_validate_url_ssrf", lambda u: (True, ""))
-    monkeypatch.setattr(web_search.urllib.request, "build_opener", lambda *a, **kw: FakeOpener())
+    monkeypatch.setattr(
+        web_search,
+        "_safe_get",
+        lambda url, headers, timeout, limit: (
+            200,
+            "application/rss+xml; charset=utf-8",
+            rss_xml.encode("utf-8"),
+        ),
+    )
 
     res = web_search._get_news({"topic": "actualités", "limit": 5})
     assert res["ok"] is True

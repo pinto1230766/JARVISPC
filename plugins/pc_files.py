@@ -39,12 +39,7 @@ def _is_allowed_write_path(path: Path) -> bool:
     try:
         candidate = path.expanduser().resolve(strict=False)
         project_root = Path(__file__).resolve().parent.parent
-        allowed_roots = (
-            project_root,
-            project_root / "notes",
-            project_root / "documents",
-            project_root / "skills",
-        )
+        allowed_roots = (project_root,)
         for root in allowed_roots:
             resolved_root = root.resolve(strict=False)
             try:

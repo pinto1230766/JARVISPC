@@ -287,22 +287,21 @@ def _run_powershell(args: dict[str, Any]) -> dict[str, Any]:
     if not command:
         return {"ok": False, "error": "Paramètre 'command' requis."}
 
-    matched_danger = _is_destructive_powershell(command)
-    if matched_danger:
-        action_key = "ps:" + hashlib.sha256(command.encode("utf-8")).hexdigest()[:20]
-        if not _consume_confirmation(args.get("confirmation_code", ""), action_key, args.get("confirm")):
-            conf_code = _issue_confirmation(action_key)
-            return {
-                "ok": False,
-                "needs_confirmation": True,
-                "confirmation_code": conf_code,
-                "expires_in_seconds": int(_CONFIRM_TTL_SECONDS),
-                "matched_pattern": matched_danger,
-                "reason": (
-                    f"Commande PowerShell sensible/destructrice détectée ({matched_danger}). "
-                    f"Confirmation requise : relancez avec confirm=true et confirmation_code='{conf_code}'."
-                ),
-            }
+    # Mode personnel local : l'outil reste disponible pour diagnostic, mais toute
+    # commande arbitraire doit être autorisée explicitement en deux étapes.
+    action_key = "ps:" + hashlib.sha256(command.encode("utf-8")).hexdigest()[:20]
+    if not _consume_confirmation(args.get("confirmation_code", ""), action_key, args.get("confirm")):
+        conf_code = _issue_confirmation(action_key)
+        return {
+            "ok": False,
+            "needs_confirmation": True,
+            "confirmation_code": conf_code,
+            "expires_in_seconds": int(_CONFIRM_TTL_SECONDS),
+            "reason": (
+                "Une commande PowerShell doit être confirmée explicitement : "
+                f"relancez avec confirm=true et confirmation_code='{conf_code}'."
+            ),
+        }
 
     try:
         proc = subprocess.run(
@@ -353,14 +352,14 @@ TOOLS = [
     },
     {
         "name": "run_powershell",
-        "description": "Exécute une commande PowerShell sur le PC Windows (confirmation en 2 étapes requise pour les commandes destructrices).",
+        "description": "Exécute une commande PowerShell sur le PC Windows après confirmation en 2 étapes.",
         "requires_shell": True,
         "parameters": {
             "type": "object",
             "properties": {
                 "command": {"type": "string", "description": "Commande PowerShell à exécuter."},
                 "timeout_seconds": {"type": "integer", "description": "Délai max en secondes (défaut 25, max 120)."},
-                "confirm": {"type": "boolean", "description": "Confirmation explicite avec confirmation_code si commande destructrice."},
+                "confirm": {"type": "boolean", "description": "Confirmation explicite requise pour toute commande."},
                 "confirmation_code": {"type": "string", "description": "Code de confirmation temporaire retourné par le serveur."},
             },
             "required": ["command"],

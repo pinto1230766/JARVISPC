@@ -1562,6 +1562,35 @@ def _strip_actions_footer(text: str) -> str:
     return cleaned.strip()
 
 
+_PRONUNCIATION_PATH = PROJECT_ROOT / "pronunciation.json"
+_PRONUNCIATION_CACHE: dict[str, Any] = {"mtime": None, "rules": []}
+
+
+def _apply_pronunciation_dict(text: str) -> str:
+    """Applique les remplacements phonétiques définis dans pronunciation.json (cache par mtime)."""
+    if not text or not _PRONUNCIATION_PATH.is_file():
+        return text
+    try:
+        mtime = _PRONUNCIATION_PATH.stat().st_mtime
+        if _PRONUNCIATION_CACHE["mtime"] != mtime:
+            raw = json.loads(_PRONUNCIATION_PATH.read_text(encoding="utf-8"))
+            rules: list[tuple[re.Pattern[str], str]] = []
+            if isinstance(raw, dict):
+                for src, dst in sorted(raw.items(), key=lambda kv: -len(str(kv[0]))):
+                    s = str(src or "").strip()
+                    d = str(dst or "").strip()
+                    if s and d:
+                        rules.append((re.compile(r"(?<!\w)" + re.escape(s) + r"(?!\w)", flags=re.IGNORECASE), d))
+            _PRONUNCIATION_CACHE["mtime"] = mtime
+            _PRONUNCIATION_CACHE["rules"] = rules
+        out = text
+        for pat, repl in _PRONUNCIATION_CACHE["rules"]:
+            out = pat.sub(repl, out)
+        return out
+    except Exception:
+        return text
+
+
 def _clean_text_for_tts(text: str) -> str:
     """Nettoie le texte pour la synthèse vocale (Piper / Edge) : retire <think>, le reçu technique et le markdown."""
     cleaned = _strip_think_tags(text)
@@ -1569,6 +1598,7 @@ def _clean_text_for_tts(text: str) -> str:
     cleaned = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", cleaned)
     cleaned = re.sub(r"```.*?```", " ", cleaned, flags=re.DOTALL)
     cleaned = re.sub(r"[*_`#>\[\]]+", "", cleaned)
+    cleaned = _apply_pronunciation_dict(cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     return cleaned[:2000]
 
@@ -2036,6 +2066,28 @@ def synthesize_speech(
     py_exe = piper_python if Path(piper_python).is_file() else sys.executable
 
     req_voice = str(voice_override or "").strip()
+    # Si Open WebUI demande une voix Piper locale (ex: fr_FR-siwis-medium ou siwis/upmc/gilles/tom)
+    piper_aliases = {
+        "tom": "fr_FR-tom-medium.onnx",
+        "siwis": "fr_FR-siwis-medium.onnx",
+        "upmc": "fr_FR-upmc-medium.onnx",
+        "gilles": "fr_FR-gilles-low.onnx",
+    }
+    req_low = req_voice.lower()
+    if req_low in piper_aliases:
+        cand = PROJECT_ROOT / "voices" / piper_aliases[req_low]
+        if cand.is_file():
+            piper_voice = str(cand)
+            piper_available = True
+            engine_override = "piper"
+    elif req_low.startswith("fr_fr-"):
+        fname = req_voice if req_voice.endswith(".onnx") else f"{req_voice}.onnx"
+        cand = PROJECT_ROOT / "voices" / fname
+        if cand.is_file():
+            piper_voice = str(cand)
+            piper_available = True
+            engine_override = "piper"
+
     # Si Open WebUI envoie un nom de voix OpenAI générique (alloy, echo, etc.), on garde edge_voice FR
     edge_voice = req_voice if req_voice.startswith("fr-") else settings["edge_voice"]
     rate = str(rate_override or settings["rate"])
@@ -3474,7 +3526,30 @@ def _handle_slash_command(state: JarvisState, text: str, req_model: str = "jarvi
         if sub_arg in ("henri", "henry", "edge", "henrineural", "online"):
             _ok, _status, msg = state.set_tts_engine("edge")
             return msg
-        return "Usage : `/voix` (état actuel), `/voix local` (Piper FR hors-ligne) ou `/voix henri` (Edge HenriNeural)."
+        piper_map = {
+            "tom": "fr_FR-tom-medium.onnx",
+            "siwis": "fr_FR-siwis-medium.onnx",
+            "upmc": "fr_FR-upmc-medium.onnx",
+            "gilles": "fr_FR-gilles-low.onnx",
+        }
+        if sub_arg in piper_map:
+            target_onnx = PROJECT_ROOT / "voices" / piper_map[sub_arg]
+            if not target_onnx.is_file():
+                return f"Modèle Piper introuvable : `{target_onnx}`."
+            with state._config_lock:
+                tts = state.config.setdefault("tts", {})
+                tts["piper_voice"] = str(target_onnx)
+                tts["engine"] = "piper"
+                state.save_config()
+            return f"Voix Piper locale basculée sur **{sub_arg}** (`{target_onnx.name}`)."
+        if arg.strip().startswith("fr-") and arg.strip().endswith("Neural"):
+            with state._config_lock:
+                tts = state.config.setdefault("tts", {})
+                tts["edge_voice"] = arg.strip()
+                tts["engine"] = "edge"
+                state.save_config()
+            return f"Voix Edge-TTS basculée sur **{arg.strip()}**."
+        return "Usage : `/voix`, `/voix local`, `/voix tom|siwis|upmc|gilles`, `/voix henri` ou `/voix fr-FR-RemyMultilingualNeural`."
 
     if cmd == "/permissions":
         pc_cfg = state.get_pc_access_cfg()

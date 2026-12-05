@@ -10,6 +10,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from typing import Any
+import httpx
 
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 MAX_FETCH_BYTES = 2 * 1024 * 1024  # 2 Mo max
@@ -103,6 +104,95 @@ def _validate_url_ssrf(url: str) -> tuple[bool, str]:
             return False, f"Accès SSRF bloqué : l'hôte '{hostname}' résout vers une IP non publique ({ip_obj})."
 
     return True, ""
+
+
+def _resolve_public_addresses(url: str) -> tuple[list[tuple[int, str]], str]:
+    """Retourne les adresses déjà contrôlées, utilisées telles quelles à la connexion."""
+    ok, err = _validate_url_ssrf(url)
+    if not ok:
+        return [], err
+    parsed = urllib.parse.urlparse(url)
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
+    except Exception as exc:
+        return [], f"Résolution DNS impossible : {exc}"
+    result: list[tuple[int, str]] = []
+    for family, _type, _proto, _canon, sockaddr in infos:
+        address = str(sockaddr[0]).split("%", 1)[0]
+        ip_obj = ipaddress.ip_address(address)
+        if _is_forbidden_ip(ip_obj):
+            return [], f"Accès SSRF bloqué : adresse non publique ({ip_obj})."
+        pair = (family, address)
+        if pair not in result:
+            result.append(pair)
+    return result, ""
+
+
+class _PinnedAddressBackend:
+    """Backend httpcore qui connecte uniquement aux IP validées pour cet hôte."""
+
+    def __init__(self, origin_host: str, addresses: list[tuple[int, str]]) -> None:
+        self.origin_host = origin_host
+        self.addresses = addresses
+        self._next = 0
+
+    def connect_tcp(self, host: str, port: int, timeout: Any = None, local_address: Any = None, socket_options: Any = None):
+        if host != self.origin_host or not self.addresses:
+            raise OSError("Hôte inattendu ou adresse validée absente.")
+        family, address = self.addresses[self._next % len(self.addresses)]
+        self._next += 1
+        sock = socket.socket(family, socket.SOCK_STREAM)
+        if timeout is not None:
+            sock.settimeout(timeout)
+        if socket_options:
+            for level, optname, value in socket_options:
+                sock.setsockopt(level, optname, value)
+        try:
+            sock.connect((address, port))
+            return sock
+        except Exception:
+            sock.close()
+            raise
+
+
+def _fetch_pinned(url: str, headers: dict[str, str], timeout: float, limit: int) -> tuple[int, str, bytes]:
+    parsed = urllib.parse.urlparse(url)
+    addresses, err = _resolve_public_addresses(url)
+    if not addresses:
+        raise ValueError(err or "Hôte public sans adresses utilisables.")
+    transport = httpx.HTTPTransport(verify=True, retries=0, trust_env=False,
+                                    socket_options=None)
+    # httpx transporte le nom d'hôte original pour Host et TLS ; seul le socket
+    # TCP est redirigé vers l'adresse IP qui vient d'être validée.
+    transport._pool._network_backend = _PinnedAddressBackend(parsed.hostname or "", addresses)
+    with httpx.Client(transport=transport, follow_redirects=False, trust_env=False, timeout=timeout) as client:
+        with client.stream("GET", url, headers=headers) as response:
+            if response.is_redirect:
+                location = response.headers.get("location", "")
+                next_url = urllib.parse.urljoin(url, location)
+                raise _SafeRedirect(next_url)
+            body = bytearray()
+            for chunk in response.iter_bytes():
+                body.extend(chunk)
+                if len(body) > limit:
+                    break
+            return response.status_code, str(response.headers.get("content-type", "")), bytes(body[:limit])
+
+
+class _SafeRedirect(Exception):
+    def __init__(self, url: str) -> None:
+        self.url = url
+
+
+def _safe_get(url: str, headers: dict[str, str], timeout: float, limit: int, max_redirects: int = 5):
+    current = url
+    for _ in range(max_redirects + 1):
+        try:
+            return _fetch_pinned(current, headers, timeout, limit)
+        except _SafeRedirect as redirect:
+            current = redirect.url
+    raise ValueError("Trop de redirections HTTP.")
 
 
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -268,18 +358,12 @@ def _fetch_url(args: dict[str, Any]) -> dict[str, Any]:
     if not ok_ssrf:
         return {"ok": False, "error": err_ssrf}
 
-    opener = urllib.request.build_opener(_SafeRedirectHandler())
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with opener.open(req, timeout=15) as resp:
-            ctype = str(resp.headers.get("Content-Type") or "")
-            if not _is_allowed_content_type(ctype):
-                return {"ok": False, "error": f"Content-Type non supporté ({ctype}). Seuls texte/html/json/xml sont acceptés."}
-            raw_bytes = resp.read(MAX_FETCH_BYTES + 1)
-            byte_truncated = len(raw_bytes) > MAX_FETCH_BYTES
-            if byte_truncated:
-                raw_bytes = raw_bytes[:MAX_FETCH_BYTES]
-            raw = raw_bytes.decode("utf-8", errors="replace")
+        _status, ctype, raw_bytes = _safe_get(url, {"User-Agent": USER_AGENT}, 15, MAX_FETCH_BYTES + 1)
+        if not _is_allowed_content_type(ctype):
+            return {"ok": False, "error": f"Content-Type non supporté ({ctype}). Seuls texte/html/json/xml sont acceptés."}
+        byte_truncated = len(raw_bytes) > MAX_FETCH_BYTES
+        raw = raw_bytes[:MAX_FETCH_BYTES].decode("utf-8", errors="replace")
     except Exception as exc:
         return {"ok": False, "error": f"Téléchargement impossible : {exc}"}
 
@@ -389,20 +473,17 @@ def _get_news(args: dict[str, Any]) -> dict[str, Any]:
     if not ok_ssrf:
         return {"ok": False, "error": err_ssrf}
 
-    opener = urllib.request.build_opener(_SafeRedirectHandler())
-    req = urllib.request.Request(
-        feed_url,
-        headers={
+    try:
+        _status, ctype, raw_bytes = _safe_get(
+            feed_url,
+            {
             "User-Agent": USER_AGENT,
             "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.8",
-        },
-    )
-    try:
-        with opener.open(req, timeout=12) as resp:
-            ctype = str(resp.headers.get("Content-Type") or "")
-            if ctype and not _is_allowed_content_type(ctype):
-                return {"ok": False, "error": f"Type de flux RSS non supporté ({ctype})."}
-            raw_xml = resp.read(MAX_FETCH_BYTES).decode("utf-8", errors="replace")
+            }, 12, MAX_FETCH_BYTES,
+        )
+        if ctype and not _is_allowed_content_type(ctype):
+            return {"ok": False, "error": f"Type de flux RSS non supporté ({ctype})."}
+        raw_xml = raw_bytes.decode("utf-8", errors="replace")
     except Exception as exc:
         return {"ok": False, "topic": topic_key, "source": source_name, "error": f"Impossible de lire le flux RSS : {exc}"}
 
