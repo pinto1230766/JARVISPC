@@ -113,12 +113,71 @@ def _build_wan_command(
     return cmd
 
 
-def _convert_to_mp4(src_video: Path) -> Path:
+def _concat_clips_mp4(clip_paths: list[Path], out_mp4: Path) -> Path:
+    """Assemble plusieurs clips vidéo en un seul MP4 H.264 fluide via ffmpeg."""
+    ffmpeg_bin = _find_ffmpeg()
+    if not ffmpeg_bin or not clip_paths:
+        return clip_paths[0]
+    if len(clip_paths) == 1:
+        return _convert_to_mp4(clip_paths[0])
+
+    list_file = out_mp4.with_suffix(".concat.txt")
+    # Convertit d'abord chaque segment en MP4 uniforme pour concat sans accroc
+    mp4_parts: list[Path] = []
+    for p in clip_paths:
+        mp4_parts.append(_convert_to_mp4(p))
+    list_file.write_text(
+        "\n".join(f"file '{str(p).replace(chr(39), chr(39) + chr(92) + chr(39) + chr(39))}'" for p in mp4_parts) + "\n",
+        encoding="utf-8",
+    )
+    try:
+        res = subprocess.run(
+            [
+                ffmpeg_bin,
+                "-y",
+                "-loglevel",
+                "error",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                str(list_file),
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-movflags",
+                "+faststart",
+                str(out_mp4),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=120,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        if res.returncode == 0 and out_mp4.is_file() and out_mp4.stat().st_size > 1000:
+            for p in mp4_parts:
+                p.unlink(missing_ok=True)
+            return out_mp4
+    except Exception:
+        pass
+    finally:
+        list_file.unlink(missing_ok=True)
+    return mp4_parts[0]
+
+
+def _find_ffmpeg() -> str | None:
     ffmpeg_bin = shutil.which("ffmpeg")
     if not ffmpeg_bin:
         venv_ff = PROJECT_ROOT / "open-webui-venv" / "Scripts" / "ffmpeg.exe"
         if venv_ff.is_file():
             ffmpeg_bin = str(venv_ff)
+    return ffmpeg_bin
+
+
+def _convert_to_mp4(src_video: Path) -> Path:
+    ffmpeg_bin = _find_ffmpeg()
     if not ffmpeg_bin or src_video.suffix.lower() == ".mp4":
         return src_video
     mp4_path = src_video.with_suffix(".mp4")
@@ -181,72 +240,95 @@ def _exec_generate_local_video(args: dict[str, Any]) -> dict[str, Any]:
     if missing:
         return {"ok": False, "error": f"Composant(s) Wan 2.1 manquant(s) dans {WAN_DIR} : {', '.join(missing)}"}
 
-    width = max(320, min(832, (int(args.get("width", 640)) // 16) * 16))
-    height = max(240, min(480, (int(args.get("height", 384)) // 16) * 16))
-    # Wan utilise 4*k + 1 images (ex: 17, 25, 33, 49)
-    raw_frames = max(9, min(65, int(args.get("video_frames", 25))))
-    video_frames = ((raw_frames - 1) // 4) * 4 + 1
+    width = max(320, min(832, (int(args.get("width", 576)) // 16) * 16))
+    height = max(240, min(480, (int(args.get("height", 320)) // 16) * 16))
     fps = max(8, min(24, int(args.get("fps", 16))))
-    steps = max(6, min(40, int(args.get("steps", 20))))
+    steps = max(6, min(40, int(args.get("steps", 14))))
     cfg_scale = max(1.0, min(12.0, float(args.get("cfg_scale", 6.0))))
     flow_shift = max(1.0, min(10.0, float(args.get("flow_shift", 3.0))))
-    seed = int(args.get("seed", -1))
+    base_seed = int(args.get("seed", 42))
     negative_prompt = str(args.get("negative_prompt") or "")
+
+    duration_s = float(args.get("duration_seconds") or 0)
+    if duration_s > 5.0:
+        duration_s = min(30.0, duration_s)
+        seg_frames = 81  # ~5.06 s à 16 fps (format Wan 4k+1)
+        num_segments = max(2, min(6, round(duration_s / (seg_frames / fps))))
+    else:
+        raw_frames = max(9, min(81, int(args.get("video_frames", 25))))
+        seg_frames = ((raw_frames - 1) // 4) * 4 + 1
+        num_segments = 1
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", prompt[:32]).strip("_") or "video"
-    raw_out = OUTPUT_DIR / f"wan21_{ts}_{slug}.avi"
-
-    cmd = _build_wan_command(
-        sd_cli,
-        {"diffusion": models["diffusion"], "t5xxl": models["t5xxl"], "vae": models["vae"]},  # type: ignore[dict-item]
-        prompt=prompt,
-        negative_prompt=negative_prompt,
-        out_path=raw_out,
-        width=width,
-        height=height,
-        video_frames=video_frames,
-        fps=fps,
-        steps=steps,
-        cfg_scale=cfg_scale,
-        flow_shift=flow_shift,
-        seed=seed,
-    )
 
     t0 = time.perf_counter()
-    try:
-        proc = subprocess.run(
-            cmd,
-            cwd=str(sd_cli.parent),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=600,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    clip_paths: list[Path] = []
+    stage_hints = [
+        "wide establishing shot, golden hour light",
+        "smooth aerial dolly forward, vivid orange and magenta sky",
+        "cinematic twilight glow, glowing neon city reflections",
+        "slow panoramic drift, deep dusk atmosphere",
+        "dramatic backlit skyline, shimmering clouds",
+        "final serene wide shot, starry twilight horizon",
+    ]
+    for seg_idx in range(num_segments):
+        seg_out = OUTPUT_DIR / f"wan21_{ts}_{slug}_part{seg_idx + 1}.avi"
+        seg_prompt = prompt if num_segments == 1 else f"{prompt}, {stage_hints[seg_idx % len(stage_hints)]}"
+        seg_seed = (base_seed + seg_idx * 101) if base_seed >= 0 else -1
+        cmd = _build_wan_command(
+            sd_cli,
+            {"diffusion": models["diffusion"], "t5xxl": models["t5xxl"], "vae": models["vae"]},  # type: ignore[dict-item]
+            prompt=seg_prompt,
+            negative_prompt=negative_prompt,
+            out_path=seg_out,
+            width=width,
+            height=height,
+            video_frames=seg_frames,
+            fps=fps,
+            steps=steps,
+            cfg_scale=cfg_scale,
+            flow_shift=flow_shift,
+            seed=seg_seed,
         )
-    except subprocess.TimeoutExpired:
-        return {"ok": False, "error": "Timeout génération vidéo (> 600 s)."}
-    except Exception as exc:
-        return {"ok": False, "error": f"Erreur lancement stable-diffusion.cpp : {exc}"}
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=str(sd_cli.parent),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=600,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except subprocess.TimeoutExpired:
+            return {"ok": False, "error": f"Timeout génération vidéo sur le segment {seg_idx + 1}/{num_segments}."}
+        except Exception as exc:
+            return {"ok": False, "error": f"Erreur lancement stable-diffusion.cpp : {exc}"}
+
+        if proc.returncode != 0 or not seg_out.is_file() or seg_out.stat().st_size <= 1000:
+            err = (proc.stderr or proc.stdout or b"").decode("utf-8", errors="replace").strip()[-350:]
+            return {"ok": False, "error": f"Échec segment {seg_idx + 1} (rc={proc.returncode}) : {err}"}
+        clip_paths.append(seg_out)
 
     elapsed = round(time.perf_counter() - t0, 2)
-    if proc.returncode == 0 and raw_out.is_file() and raw_out.stat().st_size > 1000:
-        final_path = _convert_to_mp4(raw_out)
-        return {
-            "ok": True,
-            "video_path": str(final_path),
-            "size_kb": round(final_path.stat().st_size / 1024.0, 1),
-            "width": width,
-            "height": height,
-            "video_frames": video_frames,
-            "fps": fps,
-            "steps": steps,
-            "seconds": elapsed,
-            "engine": "Wan 2.1 T2V 1.3B (Vulkan AMD)",
-        }
-
-    err = (proc.stderr or proc.stdout or b"").decode("utf-8", errors="replace").strip()[-350:]
-    return {"ok": False, "error": f"Échec génération vidéo (rc={proc.returncode}) : {err}"}
+    final_mp4 = OUTPUT_DIR / f"wan21_{ts}_{slug}.mp4"
+    final_path = _concat_clips_mp4(clip_paths, final_mp4) if num_segments > 1 else _convert_to_mp4(clip_paths[0])
+    total_frames = seg_frames * num_segments
+    return {
+        "ok": True,
+        "video_path": str(final_path),
+        "size_kb": round(final_path.stat().st_size / 1024.0, 1),
+        "width": width,
+        "height": height,
+        "video_frames": total_frames,
+        "fps": fps,
+        "duration_seconds": round(total_frames / fps, 2),
+        "segments": num_segments,
+        "steps": steps,
+        "seconds": elapsed,
+        "engine": "Wan 2.1 T2V 1.3B (Vulkan AMD)",
+    }
 
 
 TOOLS = [
@@ -261,9 +343,10 @@ TOOLS = [
             "properties": {
                 "prompt": {"type": "string", "description": "Description détaillée de la scène vidéo à générer."},
                 "negative_prompt": {"type": "string", "description": "Éléments à éviter (optionnel)."},
-                "width": {"type": "integer", "description": "Largeur (défaut: 640, max 832)."},
-                "height": {"type": "integer", "description": "Hauteur (défaut: 384, max 480)."},
-                "video_frames": {"type": "integer", "description": "Nombre d'images (défaut: 25, forme 4k+1)."},
+                "width": {"type": "integer", "description": "Largeur (défaut: 576, max 832)."},
+                "height": {"type": "integer", "description": "Hauteur (défaut: 320, max 480)."},
+                "duration_seconds": {"type": "number", "description": "Durée souhaitée en secondes (ex: 15 -> 3 segments de 5 s assemblés en MP4)."},
+                "video_frames": {"type": "integer", "description": "Nombre d'images si duration_seconds non fourni (défaut: 25)."},
                 "fps": {"type": "integer", "description": "Images par seconde (défaut: 16)."},
                 "steps": {"type": "integer", "description": "Étapes de débruitage (défaut: 20)."},
                 "cfg_scale": {"type": "number", "description": "CFG scale (défaut: 6.0)."},

@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "notes_index.json": {
-    "mtime": 1796487943.3436053,
-    "seen": 1796495921.764406,
-    "ast_hash": "60e32656ea5b42d70a11e56d17f0a703",
+    "mtime": 1796496448.651405,
+    "seen": 1796513464.070245,
+    "ast_hash": "b97452ccdda2cf7c6a4ba76d719240d6",
     "semantic_hash": ""
   },
   "plugins/__init__.py": {
@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "plugins/video_gen_local.py": {
-    "mtime": 1796495894.9227803,
-    "seen": 1796495921.764406,
-    "ast_hash": "afcbbd3e8002bdeb72b9004a5b5942ec",
+    "mtime": 1796496416.9033856,
+    "seen": 1796513464.070245,
+    "ast_hash": "167816fc4cf874267adf434be8620590",
     "semantic_hash": ""
   }
 }
