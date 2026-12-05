@@ -162,3 +162,30 @@ def test_rag_e5_prefixes_applied_when_e5_active(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(documents_rag, "_EMBEDDER_MODEL_NAME", "all-MiniLM-L6-v2")
     assert documents_rag._format_passage_for_embedder("Contrat MAIF") == "Contrat MAIF"
     assert documents_rag._format_query_for_embedder("franchise") == "franchise"
+
+
+def test_image_gen_local_builds_valid_sd_command(tmp_path: Path) -> None:
+    from plugins import image_gen_local
+
+    cmd = image_gen_local._build_sd_command(
+        tmp_path / "sd-cli.exe",
+        {
+            "diffusion": tmp_path / "qwen-image-2.1-Q8_0.gguf",
+            "llm": tmp_path / "Qwen3-VL-8B-Instruct-Q4_K_M.gguf",
+            "vae": tmp_path / "qwen_image_2.1_vae_bf16.safetensors",
+        },
+        prompt="Un chat astronaute sur Mars",
+        negative_prompt="flou",
+        out_path=tmp_path / "out.png",
+        width=1024,
+        height=1024,
+        steps=20,
+        cfg_scale=1.0,
+        seed=42,
+    )
+    assert "--diffusion-model" in cmd
+    assert "--llm" in cmd
+    assert "--vae" in cmd
+    assert "-p" in cmd and "Un chat astronaute sur Mars" in cmd
+    assert "-n" in cmd and "flou" in cmd
+    assert "-s" in cmd and "42" in cmd
