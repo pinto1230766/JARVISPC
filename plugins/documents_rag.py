@@ -53,7 +53,9 @@ _TEXT_PAGE_CHARS = 3000
 _INDEX_LOCK = threading.Lock()
 _EMBEDDER_LOCK = threading.Lock()
 _EMBEDDER: Any = None
+_EMBEDDER_MODEL_NAME: str = ""
 _EMBEDDER_TRIED = False
+_PREFERRED_EMBEDDER_MODELS = ("intfloat/multilingual-e5-small", "all-MiniLM-L6-v2")
 
 _FR_STOPWORDS = {
     "au", "aux", "ce", "ces", "dans", "de", "des", "du", "en", "et", "il", "je",
@@ -233,8 +235,10 @@ def _chunk_pages(pages: list[tuple[int, str]], chunk_size: int = CHUNK_SIZE, ove
 
 
 def _get_local_embedder() -> Any:
-    """Charge sentence_transformers UNIQUEMENT s'il est installé et déjà en cache local (aucun téléchargement réseau)."""
-    global _EMBEDDER, _EMBEDDER_TRIED
+    """Charge sentence_transformers UNIQUEMENT s'il est installé et déjà en cache local (aucun téléchargement réseau).
+    Priorise intfloat/multilingual-e5-small (validé 100 % sur requêtes FR avec synonymes), fallback all-MiniLM-L6-v2.
+    """
+    global _EMBEDDER, _EMBEDDER_MODEL_NAME, _EMBEDDER_TRIED
     with _EMBEDDER_LOCK:
         if _EMBEDDER_TRIED:
             return _EMBEDDER
@@ -242,10 +246,25 @@ def _get_local_embedder() -> Any:
         try:
             from sentence_transformers import SentenceTransformer  # type: ignore
 
-            _EMBEDDER = SentenceTransformer("all-MiniLM-L6-v2", local_files_only=True)
+            for model_name in _PREFERRED_EMBEDDER_MODELS:
+                try:
+                    _EMBEDDER = SentenceTransformer(model_name, local_files_only=True)
+                    _EMBEDDER_MODEL_NAME = model_name
+                    break
+                except Exception:
+                    continue
         except Exception:
             _EMBEDDER = None
+            _EMBEDDER_MODEL_NAME = ""
         return _EMBEDDER
+
+
+def _format_passage_for_embedder(text: str) -> str:
+    return f"passage: {text}" if "e5" in _EMBEDDER_MODEL_NAME.lower() else text
+
+
+def _format_query_for_embedder(query: str) -> str:
+    return f"query: {query}" if "e5" in _EMBEDDER_MODEL_NAME.lower() else query
 
 
 def _cosine_sim(v1: list[float], v2: list[float]) -> float:
@@ -322,7 +341,10 @@ def _sync_rag_index() -> dict[str, Any]:
                 embeddings: list[list[float]] | None = None
                 if embedder is not None and raw_chunks:
                     try:
-                        vecs = embedder.encode([c["text"] for c in raw_chunks], normalize_embeddings=True)
+                        vecs = embedder.encode(
+                            [_format_passage_for_embedder(c["text"]) for c in raw_chunks],
+                            normalize_embeddings=True,
+                        )
                         embeddings = [v.tolist() for v in vecs]
                     except Exception:
                         embeddings = None
@@ -460,7 +482,7 @@ def _search_documents(args: dict[str, Any]) -> dict[str, Any]:
     embedder = _get_local_embedder()
     if embedder is not None and any("embedding" in ch for ch in chunks):
         try:
-            q_vec = embedder.encode([query], normalize_embeddings=True)[0].tolist()
+            q_vec = embedder.encode([_format_query_for_embedder(query)], normalize_embeddings=True)[0].tolist()
         except Exception:
             q_vec = None
 

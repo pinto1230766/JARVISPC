@@ -150,3 +150,15 @@ def test_galaxy_viewer_has_no_external_cdn() -> None:
     assert "http://" not in html_txt
     assert "https://" not in html_txt
     assert "/api/galaxy" in html_txt
+
+
+def test_rag_e5_prefixes_applied_when_e5_active(monkeypatch: pytest.MonkeyPatch) -> None:
+    from plugins import documents_rag
+
+    monkeypatch.setattr(documents_rag, "_EMBEDDER_MODEL_NAME", "intfloat/multilingual-e5-small")
+    assert documents_rag._format_passage_for_embedder("Contrat MAIF") == "passage: Contrat MAIF"
+    assert documents_rag._format_query_for_embedder("franchise dégât des eaux") == "query: franchise dégât des eaux"
+
+    monkeypatch.setattr(documents_rag, "_EMBEDDER_MODEL_NAME", "all-MiniLM-L6-v2")
+    assert documents_rag._format_passage_for_embedder("Contrat MAIF") == "Contrat MAIF"
+    assert documents_rag._format_query_for_embedder("franchise") == "franchise"

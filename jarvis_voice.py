@@ -502,7 +502,25 @@ def load_openwakeword_model(wake_word: str, logger: logging.Logger | None = None
     except Exception as exc:
         return None, f"import openwakeword échoué: {exc}"
 
-    attempts: list[str] = [wake_word]
+    attempts: list[str] = []
+    # Priorité aux modèles wake word ONNX personnalisés dans E:\JARVISPC\voices\ (ex: jarvis_fr.onnx entraîné sur Colab)
+    voices_dir = Path(__file__).resolve().parent / "voices"
+    custom_candidates = [
+        Path(wake_word),
+        voices_dir / "jarvis_fr.onnx",
+        voices_dir / f"{wake_word}.onnx",
+        voices_dir / "wakeword" / "jarvis_fr.onnx",
+    ]
+    for cpath in custom_candidates:
+        try:
+            if cpath.suffix.lower() == ".onnx" and cpath.is_file():
+                s = str(cpath)
+                if s not in attempts:
+                    attempts.append(s)
+        except OSError:
+            pass
+    if wake_word not in attempts:
+        attempts.append(wake_word)
     try:
         import openwakeword  # type: ignore
 

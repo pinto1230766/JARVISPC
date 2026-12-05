@@ -34,6 +34,7 @@
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 8px 14px;
+    -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
   .badge h1 {
@@ -55,7 +56,9 @@
   .drawer {
     position: fixed; right: 16px; bottom: 16px; width: 340px; max-height: 48vh;
     overflow-y: auto; background: var(--panel); border: 1px solid var(--border);
-    border-radius: 14px; padding: 14px 16px; backdrop-filter: blur(10px);
+    border-radius: 14px; padding: 14px 16px;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     display: none;
   }
   .drawer.open { display: block; }
