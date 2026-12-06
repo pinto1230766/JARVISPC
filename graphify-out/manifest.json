@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "notes_index.json": {
-    "mtime": 1796514060.1159184,
-    "seen": 1796576087.934105,
-    "ast_hash": "e7666a349fbb957363d62b801bc6e0bb",
+    "mtime": 1796576102.057805,
+    "seen": 1796584728.867182,
+    "ast_hash": "a129b95f368a462152e467f7b5352c58",
     "semantic_hash": ""
   },
   "plugins/__init__.py": {
@@ -420,9 +420,9 @@
     "semantic_hash": ""
   },
   "tests/test_new_packs.py": {
-    "mtime": 1796576035.7085361,
-    "seen": 1796576087.934105,
-    "ast_hash": "4f37e0fe251101aebe75119b2f63857d",
+    "mtime": 1796584697.0530763,
+    "seen": 1796584728.867182,
+    "ast_hash": "ba26957dc3039b16462449728575c90f",
     "semantic_hash": ""
   },
   "viewer/index.html": {
@@ -435,6 +435,18 @@
     "mtime": 1796486315.2506707,
     "seen": 1796486340.045056,
     "ast_hash": "69a93e33e5fb9c7ca8c6dc47e3c77a9f",
+    "semantic_hash": ""
+  },
+  "plugins/proactive_monitor.py": {
+    "mtime": 1796584682.3230193,
+    "seen": 1796584728.867182,
+    "ast_hash": "0a5c45261e941e819b3969b3a182e124",
+    "semantic_hash": ""
+  },
+  "plugins/undo_manager.py": {
+    "mtime": 1796584682.2137034,
+    "seen": 1796584728.867182,
+    "ast_hash": "0fb63600fe120b41ff7b3367e7b1e30c",
     "semantic_hash": ""
   }
 }

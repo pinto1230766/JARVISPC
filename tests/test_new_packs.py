@@ -189,3 +189,43 @@ def test_image_gen_local_builds_valid_sd_command(tmp_path: Path) -> None:
     assert "-p" in cmd and "Un chat astronaute sur Mars" in cmd
     assert "-n" in cmd and "flou" in cmd
     assert "-s" in cmd and "42" in cmd
+
+
+def test_undo_manager_reverts_file_write_and_creation(tmp_path: Path) -> None:
+    from plugins import undo_manager
+
+    undo_manager.clear()
+    f = tmp_path / "note.txt"
+    f.write_text("v1", encoding="utf-8")
+    undo_manager.push_file_undo(f, b"v1")
+    f.write_text("v2", encoding="utf-8")
+
+    hist = undo_manager._exec_list_undo_history({})
+    assert hist["count"] == 1
+
+    res = undo_manager._exec_undo_last_action({})
+    assert res["ok"] is True
+    assert f.read_text(encoding="utf-8") == "v1"
+
+    f2 = tmp_path / "created.txt"
+    f2.write_text("hello", encoding="utf-8")
+    undo_manager.push_file_undo(f2, None)
+    res2 = undo_manager._exec_undo_last_action({})
+    assert res2["ok"] is True
+    assert not f2.exists()
+
+
+def test_proactive_monitor_health_and_topics(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from plugins import proactive_monitor
+
+    monkeypatch.setattr(proactive_monitor, "MONITORS_PATH", tmp_path / "monitors.json")
+    health = proactive_monitor._exec_proactive_health_check({"ram_warn_percent": 99.9, "disk_warn_free_gb": 1.0})
+    assert health["ok"] is True
+    assert "disks" in health
+
+    r_add = proactive_monitor._exec_add_topic_monitor({"topic": "AMD ROCm Windows"})
+    assert r_add["ok"] is True and r_add["total_monitors"] == 1
+    r_list = proactive_monitor._exec_list_topic_monitors({})
+    assert r_list["count"] == 1
+    r_rem = proactive_monitor._exec_remove_topic_monitor({"topic": "ROCm"})
+    assert r_rem["ok"] is True and r_rem["total_monitors"] == 0

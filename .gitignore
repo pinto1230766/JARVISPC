@@ -20,6 +20,7 @@ documents/*.pdf
 documents/factures/
 documents/.rag_index.json
 data/reminders.json
+data/monitors.json
 data/tts_cache/
 notes/captures/teardowns/*.png
 
