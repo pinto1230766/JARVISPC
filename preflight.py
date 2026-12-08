@@ -24,6 +24,17 @@ BASE_URL = os.environ.get("JARVIS_URL", "http://127.0.0.1:4700").rstrip("/")
 PROJECT_ROOT = Path(__file__).resolve().parent
 
 
+def force_utf8_console() -> None:
+    """Console Windows (cp1252) : force UTF-8 pour ne pas faire planter print() sur les glyphes
+    absents du codepage (ex. « → » U+2192 dans le footer « Actions PC exécutées »)."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+force_utf8_console()
+
+
 def _auth_headers() -> dict[str, str]:
     tok = os.environ.get("JARVIS_API_TOKEN", "").strip()
     return {"Authorization": f"Bearer {tok}"} if tok else {}
