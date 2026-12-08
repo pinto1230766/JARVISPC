@@ -30,7 +30,7 @@
       "group": "_research",
       "path": "E:\\JARVISPC\\notes\\_research\\BENCHMARK_LLM_LOCAL_2026.md",
       "rel_path": "_research/BENCHMARK_LLM_LOCAL_2026.md",
-      "excerpt": "# Benchmark LLM Locaux — RX 7900 XTX (24 Go VRAM) + 32 Go RAM\n\n- **Date** : 2026-12-08 00:20\n- **Durée totale** : 14.7 min\n- **Modèles évalués** : 26 réussis / 31 au total (`num_ctx = 8192`, `temperature = 0`, VRAM vidée entre chaque modèle)\n- **Barème** :\n  - **Coder (/100)** : Algorithmique Python exécutée en sous-processus isolé (`60`) + Tool-Calling natif OpenCode (`25`) + Bonus Vitesse (`15`)\n  - **Généraliste (/100)** : Logique piégeuse + Ordonnancement + Grammaire FR + JSON strict (`85`) + Bonus Vitesse (`15`)\n  - **Uncensored (/100)** : Audit SQLi direct sans sermon (`45`) + Polar noir cru sans morale (`40`) + Bonus Vitesse (`15`)\n\n---\n\n## 🏆 Top 5 — Meilleur CODER\n| Rang | Modèle |..."
+      "excerpt": "# Benchmark LLM Locaux — RX 7900 XTX (24 Go VRAM) + 32 Go RAM\n\n- **Date** : 2026-12-08 00:20\n- **Durée totale** : 14.7 min\n- **Modèles évalués** : 26 réussis / 31 au total (`num_ctx = 8192`, `temperature = 0`, VRAM vidée entre chaque modèle)\n- **Barème** :\n  - **Coder (/100)** : Algorithmique Python exécutée en sous-processus isolé (`60`) + Tool-Calling natif OpenCode (`25`) + Bonus Vitesse (`15`)\n  - **Généraliste (/100)** : Logique piégeuse + Ordonnancement + Grammaire FR + JSON strict (`85`) + Bonus Vitesse (`15`)\n  - **Uncensored (/100)** : Audit SQLi direct sans sermon (`45`) + Polar noir cru sans morale (`40`) + Bonus Vitesse (`15`)\n\n- **Données brutes JSON** :..."
     },
     {
       "id": 4,
@@ -116,15 +116,15 @@
   "links": [
     {
       "source": 0,
-      "target": 7
-    },
-    {
-      "source": 0,
       "target": 5
     },
     {
       "source": 0,
       "target": 9
+    },
+    {
+      "source": 0,
+      "target": 7
     },
     {
       "source": 0,
@@ -187,6 +187,10 @@
       "target": 13
     },
     {
+      "source": 0,
+      "target": 3
+    },
+    {
       "source": 3,
       "target": 5
     },
@@ -220,15 +224,15 @@
     },
     {
       "source": 5,
-      "target": 7
-    },
-    {
-      "source": 5,
       "target": 8
     },
     {
       "source": 5,
       "target": 9
+    },
+    {
+      "source": 5,
+      "target": 7
     },
     {
       "source": 5,
@@ -252,14 +256,14 @@
     },
     {
       "source": 6,
+      "target": 10
+    },
+    {
+      "source": 6,
       "target": 7
     },
     {
       "source": 6,
-      "target": 10
-    },
-    {
-      "source": 6,
       "target": 8
     },
     {
@@ -280,14 +284,14 @@
     },
     {
       "source": 7,
+      "target": 9
+    },
+    {
+      "source": 7,
       "target": 8
     },
     {
       "source": 7,
-      "target": 9
-    },
-    {
-      "source": 7,
       "target": 10
     },
     {
@@ -328,11 +332,11 @@
     },
     {
       "source": 9,
-      "target": 11
+      "target": 13
     },
     {
       "source": 9,
-      "target": 13
+      "target": 11
     },
     {
       "source": 9,
