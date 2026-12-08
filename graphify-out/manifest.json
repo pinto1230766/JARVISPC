@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "notes_index.json": {
-    "mtime": 1796576102.057805,
-    "seen": 1796584728.867182,
-    "ast_hash": "a129b95f368a462152e467f7b5352c58",
+    "mtime": 1796587807.7935839,
+    "seen": 1796666445.993879,
+    "ast_hash": "621585775c159953060cddc2aa230de1",
     "semantic_hash": ""
   },
   "plugins/__init__.py": {
@@ -132,8 +132,8 @@
     "semantic_hash": ""
   },
   "server.py": {
-    "mtime": 1796487894.13057,
-    "seen": 1796487930.557798,
+    "mtime": 1796666396.230224,
+    "seen": 1796666445.993879,
     "ast_hash": "c15354285f4639aab10a4cf913132885",
     "semantic_hash": ""
   },
@@ -447,6 +447,12 @@
     "mtime": 1796584682.2137034,
     "seen": 1796584728.867182,
     "ast_hash": "0fb63600fe120b41ff7b3367e7b1e30c",
+    "semantic_hash": ""
+  },
+  "tests/test_pc_control.py": {
+    "mtime": 1796595285.7240648,
+    "seen": 1796666445.993879,
+    "ast_hash": "4fc57e5ae2a7f477b17d91119346e8f2",
     "semantic_hash": ""
   }
 }
