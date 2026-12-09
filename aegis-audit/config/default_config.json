@@ -1,0 +1,42 @@
+{
+  "active_engine": "ollama",
+  "active_model": "qwen3.8:latest",
+  "fast_triage_model": "qwen2.5:3b",
+  "bind_addr": "127.0.0.1:8787",
+  "temperature": 0.15,
+  "host_access_enabled": true,
+  "engines": [
+    {
+      "id": "ollama",
+      "label": "Ollama (Local)",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "native_models_url": "http://127.0.0.1:11434/api/tags",
+      "api_key": "",
+      "notes": "Idéal pour démarrer vite et gérer plusieurs modèles GGUF locaux (qwen3.8, qwen2.5, etc.)."
+    },
+    {
+      "id": "lm_studio",
+      "label": "LM Studio",
+      "base_url": "http://127.0.0.1:1234/v1",
+      "native_models_url": null,
+      "api_key": "",
+      "notes": "Interface graphique pratique avec support Vulkan/ROCm sur AMD RX 7900 XTX."
+    },
+    {
+      "id": "llama_cpp",
+      "label": "llama.cpp Routeur (Disque E:)",
+      "base_url": "http://127.0.0.1:8081/v1",
+      "native_models_url": null,
+      "api_key": "",
+      "notes": "Routeur multi-modèles sur tous les GGUF de E:\\ (port 8081)."
+    },
+    {
+      "id": "strata",
+      "label": "Strata (MoE Engine)",
+      "base_url": "http://127.0.0.1:8080/v1",
+      "native_models_url": null,
+      "api_key": "strata",
+      "notes": "Spécialisé pour les grands modèles MoE (ex: Qwen3.8-Flash-Next) sur port 8080."
+    }
+  ]
+}

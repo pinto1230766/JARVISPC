@@ -1,0 +1,10 @@
+# Build Rust
+/target/
+
+# Secrets locaux aegis
+/config/config.json
+/config/.webui_secret_key
+
+# Rapports d'audit générés (workspace)
+/reports/
+*.log
